@@ -27,3 +27,7 @@ Thumbs.db
 # Build outputs
 dist/
 build/
+
+# Testing
+coverage/
+test_output.txt
