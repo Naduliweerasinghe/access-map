@@ -1,4 +1,4 @@
-const express =  require('express');
+const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const errorHandler = require('./middleware/errorHandler');
@@ -28,7 +28,6 @@ app.use(errorHandler);
 const startServer = async () => {
   try {
     await connectDB();
-
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
     });
@@ -38,4 +37,8 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app };
