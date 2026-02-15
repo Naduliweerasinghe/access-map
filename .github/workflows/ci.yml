@@ -12,7 +12,7 @@ jobs:
     name: Run Tests and Check Coverage
     runs-on: ubuntu-latest
     env:
-      MONGO_URL: ${{ secrets.MONGO_URL }}
+      MONGO_URI: ${{ secrets.MONGO_URI }}
     
     defaults:
       run:
