@@ -1,26 +1,41 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import { connectDB } from './config/db.js';
+const express =  require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const errorHandler = require('./middleware/errorHandler');
+const { connectDB } = require('./config/db');
+
+const authRoutes = require('./routes/auth.routes');
 
 dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 10000;
 
 app.use(cors());
 app.use(express.json());
 
+// Routes
+app.use('/api/auth', authRoutes);
+
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
+  res.json({ status: 'OK', message: 'Server is running', timestamp: new Date().toLocaleString() });
 });
 
-export { app };
+// Centralized error handler
+app.use(errorHandler);
 
-if (process.env.NODE_ENV !== 'test') {
-  const PORT = process.env.PORT || 3000;
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    connectDB(); // Ensure DB connection also respects environment
-  });
-}
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Startup Error:', error);
+    process.exit(1);
+  }
+};
+
+startServer();
