@@ -18,13 +18,11 @@ const generateToken = (user) => {
   );
 };
 
-/**
- * Verifies a JWT and returns the decoded payload
- */
+
 const verifyToken = (token) => {
   try {
     return jwt.verify(
-      token, 
+      token,
       process.env.JWT_SECRET
     );
   } catch (error) {
