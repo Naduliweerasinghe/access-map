@@ -15,12 +15,20 @@ describe('POST /api/accessibility', () => {
     const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
 
     beforeAll(async () => {
+        // Suppress expected intentional verbose console logging
+        jest.spyOn(console, 'error').mockImplementation(() => { });
+        jest.spyOn(console, 'log').mockImplementation(() => { });
+
         // Mock OSM External Service entirely to prevent Network Errors in CI
         jest.spyOn(openStreetMapService, 'searchLocation').mockResolvedValue([]);
         jest.spyOn(openStreetMapService, 'getPlaceDetails').mockResolvedValue({ address: 'Mocked Address' });
         jest.spyOn(openStreetMapService, 'reverseGeocode').mockResolvedValue({ address: 'Mocked Address', osmId: 'mock-osm-123' });
 
         require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
+
+        // Ensure JWT Secret exists strictly locally for tests in CI runner pipelines
+        process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_for_ci_environment_only';
+
         const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
         await mongoose.connect(uri);
     });
@@ -43,6 +51,9 @@ describe('POST /api/accessibility', () => {
     });
 
     afterAll(async () => {
+        console.error.mockRestore();
+        console.log.mockRestore();
+
         // Clean up
         await User.deleteMany({});
         await AccessibilityProfile.deleteMany({});

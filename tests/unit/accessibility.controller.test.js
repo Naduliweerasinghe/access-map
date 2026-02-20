@@ -17,6 +17,17 @@ const mockMongooseQuery = (resolvedValue) => ({
 describe('Accessibility Controller Unit Tests', () => {
     let req, res;
 
+    beforeAll(() => {
+        // Suppress intentional console logs and errors that confuse CI parsers
+        jest.spyOn(console, 'error').mockImplementation(() => { });
+        jest.spyOn(console, 'log').mockImplementation(() => { });
+    });
+
+    afterAll(() => {
+        console.error.mockRestore();
+        console.log.mockRestore();
+    });
+
     beforeEach(() => {
         req = {
             body: {},
