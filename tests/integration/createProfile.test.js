@@ -28,6 +28,7 @@ describe('POST /api/accessibility', () => {
 
         // Ensure JWT Secret exists strictly locally for tests in CI runner pipelines
         process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_for_ci_environment_only';
+        process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
         const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
         await mongoose.connect(uri);
@@ -142,5 +143,23 @@ describe('POST /api/accessibility', () => {
 
         expect(response.status).toBe(409);
         expect(response.body.message).toContain('already exists');
+    });
+
+    test('should return 400 for invalid location name (validation failure)', async () => {
+        const response = await request(app)
+            .post('/api/v1/accessibility')
+            .set('Authorization', `Bearer ${authToken}`)
+            .send({
+                locationName: '', // Invalid: empty string
+                category: 'university',
+                coordinates: {
+                    latitude: 6.9147,
+                    longitude: 79.9729
+                }
+            });
+
+        expect(response.status).toBe(400);
+        expect(response.body.success).toBe(false);
+        expect(response.body).toHaveProperty('errors');
     });
 });
