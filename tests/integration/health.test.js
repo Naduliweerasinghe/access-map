@@ -8,9 +8,10 @@ afterAll(async () => {
 }); // Ensure clean exit for tests
 
 describe('API Endpoints', () => {
-    it('GET /api/health should return 200 OK', async () => {
-        const res = await request(app).get('/api/health');
+    it('GET /api/v1/health should return 200 OK', async () => {
+        const res = await request(app).get('/api/v1/health');
         expect(res.statusCode).toEqual(200);
-        expect(res.body).toHaveProperty('status', 'OK');
+        expect(res.body).toHaveProperty('success', true);
+        expect(res.body.data).toHaveProperty('status', 'OK');
     });
 });

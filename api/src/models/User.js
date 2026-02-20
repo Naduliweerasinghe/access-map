@@ -64,16 +64,25 @@ const userSchema = new mongoose.Schema({
   lastLoginAt: {
     type: Date,
   },
+  stats: {
+    points: {
+      type: Number,
+      default: 0
+    }
+  },
+  profile: {
+    profilePicture: String
+  }
 },
-{
-  timestamps: true,
-}
+  {
+    timestamps: true,
+  }
 );
 
 // Hash the password before saving the user
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
-    return; 
+    return;
   }
 
   try {

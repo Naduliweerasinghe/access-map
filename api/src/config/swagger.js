@@ -1,0 +1,97 @@
+const swaggerJsdoc = require('swagger-jsdoc');
+require('dotenv').config();
+const PORT = process.env.PORT || 10000;
+
+const swaggerDefinition = {
+    openapi: '3.0.0',
+    info: {
+        title: 'AccessMap API',
+        version: '1.0.0',
+        description: 'API documentation for the AccessMap system. A crowdsourced platform for rating and discovering accessibility features of public spaces. All endpoints belong to a versioned API structure (/api/v1/...) and rely on JWT for secured routes.',
+    },
+    servers: [
+        {
+            url: `http://localhost:${PORT}`,
+            description: 'Development Server',
+        }
+    ],
+    components: {
+        securitySchemes: {
+            bearerAuth: {
+                type: 'http',
+                scheme: 'bearer',
+                bearerFormat: 'JWT',
+                description: 'Provide your JWT as the bearer token to access protected routes. Format: `Bearer <token>`',
+            },
+        },
+        schemas: {
+            User: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '60d0fe4f5311236168a109ca' },
+                    email: { type: 'string', example: 'user@example.com' },
+                    name: { type: 'string', example: 'John Doe' },
+                    role: { type: 'string', example: 'user' },
+                    createdAt: { type: 'string', format: 'date-time', example: '2023-11-01T10:00:00.000Z' },
+                },
+            },
+            AccessibilityProfile: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '60d0fe4f5311236168a109cb' },
+                    locationName: { type: 'string', example: 'Central Park Entrance' },
+                    osmId: { type: 'string', example: 'node/123456789' },
+                    coordinates: {
+                        type: 'object',
+                        properties: {
+                            lat: { type: 'number', example: 40.7829 },
+                            lng: { type: 'number', example: -73.9654 }
+                        }
+                    },
+                    accessibilityData: { type: 'object' },
+                    createdBy: { type: 'string', example: '60d0fe4f5311236168a109ca' },
+                    createdAt: { type: 'string', format: 'date-time', example: '2023-11-01T10:00:00.000Z' }
+                }
+            },
+            SuccessResponse: {
+                type: 'object',
+                properties: {
+                    success: { type: 'boolean', example: true },
+                    message: { type: 'string', example: 'Operation completed successfully' },
+                    data: { type: 'object' },
+                },
+            },
+            ErrorResponse: {
+                type: 'object',
+                properties: {
+                    success: { type: 'boolean', example: false },
+                    message: { type: 'string', example: 'Operation failed' },
+                    error: { type: 'string', example: 'Detailed error description here.' },
+                },
+            },
+            AuthResponse: {
+                type: 'object',
+                properties: {
+                    success: { type: 'boolean', example: true },
+                    message: { type: 'string', example: 'Authentication successful' },
+                    data: {
+                        type: 'object',
+                        properties: {
+                            token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik...' },
+                            user: { $ref: '#/components/schemas/User' },
+                        },
+                    },
+                },
+            },
+        },
+    },
+};
+
+const options = {
+    swaggerDefinition,
+    apis: ['./src/routes/*.js', './src/models/*.js'],
+};
+
+const swaggerSpec = swaggerJsdoc(options);
+
+module.exports = swaggerSpec;
