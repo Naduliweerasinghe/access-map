@@ -1,9 +1,11 @@
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
 const request = require('supertest');
-const { app } = require('../../api/src/server');
+const { app } = require('../../api/src/server.js');
 const mongoose = require('mongoose');
-const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile');
-const User = require('../../api/src/models/User');
-const { generateToken } = require('../../api/src/config/token');
+const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
+const User = require('../../api/src/models/User.js');
+const { generateToken } = require('../../api/src/config/token.js');
 
 describe('POST /api/accessibility', () => {
     let authToken;
@@ -41,7 +43,7 @@ describe('POST /api/accessibility', () => {
 
     test('should create accessibility profile with valid data', async () => {
         const response = await request(app)
-            .post('/api/accessibility')
+            .post('/api/v1/accessibility')
             .set('Authorization', `Bearer ${authToken}`)
             .send({
                 locationName: 'SLIIT Malabe Campus',
@@ -76,14 +78,14 @@ describe('POST /api/accessibility', () => {
         }
         expect(response.status).toBe(201);
         expect(response.body.success).toBe(true);
-        expect(response.body.profile.locationName).toBe('SLIIT Malabe Campus');
-        expect(response.body.profile.entrances).toHaveLength(1);
-        expect(response.body.profile.scores.overallAccessibility).toBeGreaterThan(0);
+        expect(response.body.data.locationName).toBe('SLIIT Malabe Campus');
+        expect(response.body.data.entrances).toHaveLength(1);
+        expect(response.body.data.scores.overallAccessibility).toBeGreaterThan(0);
     });
 
     test('should return 401 without authentication', async () => {
         const response = await request(app)
-            .post('/api/accessibility')
+            .post('/api/v1/accessibility')
             .send({
                 locationName: 'Test Location',
                 category: 'cafe',
@@ -107,7 +109,7 @@ describe('POST /api/accessibility', () => {
 
         // Try to create duplicate
         const response = await request(app)
-            .post('/api/accessibility')
+            .post('/api/v1/accessibility')
             .set('Authorization', `Bearer ${authToken}`)
             .send({
                 locationName: 'SLIIT Malabe Campus',

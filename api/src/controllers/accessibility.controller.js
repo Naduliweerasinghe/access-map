@@ -90,7 +90,8 @@ exports.createAccessibilityProfile = async (req, res) => {
             return res.status(409).json({
                 success: false,
                 message: 'Accessibility profile already exists for this location',
-                existingProfile: {
+                error: 'Conflict',
+                data: {
                     id: existingProfile._id,
                     name: existingProfile.locationName,
                     category: existingProfile.category
@@ -134,7 +135,7 @@ exports.createAccessibilityProfile = async (req, res) => {
         res.status(201).json({
             success: true,
             message: 'Accessibility profile created successfully',
-            profile: accessibilityProfile
+            data: accessibilityProfile
         });
 
     } catch (error) {
@@ -144,7 +145,8 @@ exports.createAccessibilityProfile = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: 'A profile with this OSM ID already exists'
+                message: 'Action failed',
+                error: 'A profile with this OSM ID already exists'
             });
         }
 
@@ -171,7 +173,8 @@ exports.searchOSMLocations = async (req, res) => {
         if (!q || q.trim().length < 3) {
             return res.status(400).json({
                 success: false,
-                message: 'Search query must be at least 3 characters'
+                message: 'Action failed',
+                error: 'Search query must be at least 3 characters'
             });
         }
 
@@ -198,8 +201,11 @@ exports.searchOSMLocations = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            count: enrichedResults.length,
-            results: enrichedResults
+            message: 'Search successful',
+            data: {
+                count: enrichedResults.length,
+                results: enrichedResults
+            }
         });
 
     } catch (error) {
@@ -236,7 +242,8 @@ exports.getAccessibilityProfile = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            profile
+            message: 'Profile retrieved successfully',
+            data: profile
         });
 
     } catch (error) {
@@ -261,7 +268,8 @@ exports.updateAccessibilityInfo = async (req, res) => {
         if (!profile) {
             return res.status(404).json({
                 success: false,
-                message: 'Accessibility profile not found'
+                message: 'Action failed',
+                error: 'Accessibility profile not found'
             });
         }
 
@@ -275,7 +283,8 @@ exports.updateAccessibilityInfo = async (req, res) => {
         if (!canEdit) {
             return res.status(403).json({
                 success: false,
-                message: 'You do not have permission to edit this profile'
+                message: 'Action failed',
+                error: 'You do not have permission to edit this profile'
             });
         }
 
@@ -363,7 +372,7 @@ exports.updateAccessibilityInfo = async (req, res) => {
         res.status(200).json({
             success: true,
             message: 'Accessibility information updated successfully',
-            profile
+            data: profile
         });
 
     } catch (error) {

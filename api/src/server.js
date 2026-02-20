@@ -5,6 +5,8 @@ const errorHandler = require('./middleware/errorHandler');
 const { connectDB } = require('./config/db');
 
 const authRoutes = require('./routes/auth.routes');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
 
 dotenv.config();
 
@@ -16,13 +18,18 @@ app.use(express.json());
 
 const accessibilityRoutes = require('./routes/accessibility.routes');
 
+// Swagger Documentation Route
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: "AccessMap API Documentation"
+}));
+
 // Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/accessibility', accessibilityRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/accessibility', accessibilityRoutes);
 
 // Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running', timestamp: new Date().toLocaleString() });
+app.get('/api/v1/health', (req, res) => {
+  res.json({ success: true, message: 'Server is running', data: { status: 'OK', timestamp: new Date().toLocaleString() } });
 });
 
 // Centralized error handler
@@ -33,6 +40,7 @@ const startServer = async () => {
     await connectDB();
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
+      console.log(`📄 API Documentation available at http://localhost:${PORT}/docs`);
     });
   } catch (error) {
     console.error('Startup Error:', error);
