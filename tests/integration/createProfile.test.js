@@ -1,0 +1,124 @@
+const request = require('supertest');
+const { app } = require('../../api/src/server');
+const mongoose = require('mongoose');
+const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile');
+const User = require('../../api/src/models/User');
+const { generateToken } = require('../../api/src/config/token');
+
+describe('POST /api/accessibility', () => {
+    let authToken;
+    let testUser;
+
+    beforeAll(async () => {
+        require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
+        const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
+        await mongoose.connect(uri);
+    });
+
+    beforeEach(async () => {
+        // Clear collections
+        await User.deleteMany({});
+        await AccessibilityProfile.deleteMany({});
+
+        // Create test user
+        testUser = await User.create({
+            email: 'test@example.com',
+            password: 'Password123!',
+            firstName: 'Test',
+            lastName: 'User',
+            role: 'user'
+        });
+
+        authToken = generateToken(testUser);
+    });
+
+    afterAll(async () => {
+        // Clean up
+        await User.deleteMany({});
+        await AccessibilityProfile.deleteMany({});
+        await mongoose.connection.close();
+    });
+
+    test('should create accessibility profile with valid data', async () => {
+        const response = await request(app)
+            .post('/api/accessibility')
+            .set('Authorization', `Bearer ${authToken}`)
+            .send({
+                locationName: 'SLIIT Malabe Campus',
+                category: 'university',
+                coordinates: {
+                    latitude: 6.9147,
+                    longitude: 79.9729
+                },
+                address: {
+                    street: 'New Kandy Road',
+                    city: 'Malabe',
+                    district: 'Colombo',
+                    province: 'Western',
+                    country: 'Sri Lanka'
+                },
+                entrances: [{
+                    name: 'Main Entrance - Block A',
+                    entranceType: 'main',
+                    hasRamp: true,
+                    doorWidth: 120,
+                    hasAutomaticDoors: true
+                }],
+                parking: {
+                    hasAccessibleSpots: true,
+                    numberOfSpots: 5,
+                    location: 'Near Block A entrance'
+                }
+            });
+
+        if (response.status === 500) {
+            console.log('500 Error body:', response.body);
+        }
+        expect(response.status).toBe(201);
+        expect(response.body.success).toBe(true);
+        expect(response.body.profile.locationName).toBe('SLIIT Malabe Campus');
+        expect(response.body.profile.entrances).toHaveLength(1);
+        expect(response.body.profile.scores.overallAccessibility).toBeGreaterThan(0);
+    });
+
+    test('should return 401 without authentication', async () => {
+        const response = await request(app)
+            .post('/api/accessibility')
+            .send({
+                locationName: 'Test Location',
+                category: 'cafe',
+                coordinates: { latitude: 6.9, longitude: 79.9 }
+            });
+
+        expect(response.status).toBe(401);
+    });
+
+    test('should return 409 if profile already exists', async () => {
+        // Create first profile
+        await AccessibilityProfile.create({
+            locationName: 'SLIIT Malabe Campus',
+            category: 'university',
+            coordinates: {
+                type: 'Point',
+                coordinates: [79.9729, 6.9147]
+            },
+            addedBy: testUser._id
+        });
+
+        // Try to create duplicate
+        const response = await request(app)
+            .post('/api/accessibility')
+            .set('Authorization', `Bearer ${authToken}`)
+            .send({
+                locationName: 'SLIIT Malabe Campus',
+                category: 'university',
+                coordinates: {
+                    latitude: 6.9147,
+                    longitude: 79.9729
+                }
+            });
+
+        expect(response.status).toBe(409);
+        expect(response.body.message).toContain('already exists');
+    });
+});

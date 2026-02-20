@@ -14,8 +14,11 @@ const PORT = process.env.PORT || 10000;
 app.use(cors());
 app.use(express.json());
 
+const accessibilityRoutes = require('./routes/accessibility.routes');
+
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/accessibility', accessibilityRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
