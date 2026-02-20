@@ -238,6 +238,7 @@
                     <label>Location Name (OSM)</label>
                     <input type="text" id="locName" readonly style="background: var(--secondary)">
                     <input type="hidden" id="osmId">
+                    <input type="hidden" id="osmType">
                     <input type="hidden" id="lat">
                     <input type="hidden" id="lng">
                 </div>
@@ -296,9 +297,6 @@
                 <div class="result-card" id="profileDetails">
                     <!-- Profile details injected here -->
                 </div>
-
-                <button class="secondary" onclick="verifyLocation()" style="width: auto;">Verify this Location
-                    (+20pts)</button>
             </div>
 
             <h3 style="margin-top: 20px;">API Response Log</h3>
@@ -397,7 +395,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <small style="color:var(--text-light)">OSM ID: ${result.osmId}</small>
                     <button style="width:auto; padding:5px 10px; font-size:0.8rem;" 
-                            onclick="selectForProfile('${result.osmId}', '${result.name.split(',')[0].replace(/'/g, "\\'")}', ${result.latitude}, ${result.longitude})">
+                            onclick="selectForProfile('${result.osmId}', '${result.osmType}', '${result.name.split(',')[0].replace(/'/g, "\\'")}', ${result.latitude}, ${result.longitude})">
                         Add Details
                     </button>
                 </div>
@@ -406,9 +404,10 @@
             });
         }
 
-        function selectForProfile(osmId, name, lat, lng) {
+        function selectForProfile(osmId, osmType, name, lat, lng) {
             document.getElementById('locName').value = name;
             document.getElementById('osmId').value = osmId;
+            document.getElementById('osmType').value = osmType;
             document.getElementById('lat').value = lat;
             document.getElementById('lng').value = lng;
             alert(`Selected ${name}. Now fill in the accessibility details on the left.`);
@@ -421,6 +420,7 @@
             const payload = {
                 locationName: document.getElementById('locName').value,
                 osmId: document.getElementById('osmId').value,
+                osmType: document.getElementById('osmType').value,
                 category: document.getElementById('locCategory').value,
                 coordinates: {
                     latitude: parseFloat(document.getElementById('lat').value),
@@ -501,32 +501,7 @@
         `;
         }
 
-        async function verifyLocation() {
-            if (!currentToken) return alert('You must login first to verify!');
-            if (!currentProfileId) return;
 
-            try {
-                const res = await fetch(`${API_BASE}/accessibility/${currentProfileId}/verify`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${currentToken}`
-                    },
-                    body: JSON.stringify({ section: 'overall', confirmed: true })
-                });
-                const data = await res.json();
-                logResponse(data);
-
-                if (res.ok) {
-                    alert('Verified successfully! You earned 20 points.');
-                    fetchProfile(currentProfileId); // Refresh data
-                } else {
-                    alert('Verification failed: ' + data.message);
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }
     </script>
 </body>
 

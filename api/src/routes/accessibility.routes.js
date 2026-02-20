@@ -24,11 +24,4 @@ router.put(
     accessibilityController.updateAccessibilityInfo
 );
 
-// Verification
-router.post(
-    '/:id/verify',
-    protect,
-    accessibilityController.verifyAccessibilityInfo
-);
-
 module.exports = router;

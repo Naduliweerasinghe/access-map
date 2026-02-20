@@ -21,6 +21,7 @@ exports.createAccessibilityProfile = async (req, res) => {
             category,
             coordinates,  // { latitude, longitude }
             osmId,        // Optional: If user selected from OSM search
+            osmType,      // Optional: N, W, R
             address,      // Optional: User can override
             contact,
             // Accessibility features
@@ -41,7 +42,7 @@ exports.createAccessibilityProfile = async (req, res) => {
         if (osmId) {
             // User selected a location from OSM search results
             console.log('Fetching OSM location details...');
-            const osmDetails = await openStreetMapService.getPlaceDetails(osmId);
+            const osmDetails = await openStreetMapService.getPlaceDetails(osmId, osmType || 'way');
 
             locationData = {
                 osmId: osmId,
@@ -375,47 +376,4 @@ exports.updateAccessibilityInfo = async (req, res) => {
     }
 };
 
-/**
- * @route   POST /api/accessibility/:id/verify
- * @desc    Verify accessibility information
- * @access  Private
- */
-exports.verifyAccessibilityInfo = async (req, res) => {
-    try {
-        const { section, confirmed } = req.body;  // section: 'entrances', 'parking', etc.
 
-        const profile = await AccessibilityProfile.findById(req.params.id);
-
-        if (!profile) {
-            return res.status(404).json({
-                success: false,
-                message: 'Accessibility profile not found'
-            });
-        }
-
-        // Add verification
-        await profile.addCommunityVerification(req.user._id);
-
-        // Award points
-        await User.findByIdAndUpdate(req.user._id, {
-            $inc: { 'stats.points': 20 }  // 20 points for verification
-        });
-
-        res.status(200).json({
-            success: true,
-            message: 'Information verified successfully',
-            verification: {
-                level: profile.verification.level,
-                count: profile.verification.communityVerificationCount
-            }
-        });
-
-    } catch (error) {
-        console.error('Error verifying information:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error verifying information',
-            error: error.message
-        });
-    }
-};
