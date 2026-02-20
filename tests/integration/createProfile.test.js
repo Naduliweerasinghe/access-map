@@ -7,11 +7,19 @@ const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.
 const User = require('../../api/src/models/User.js');
 const { generateToken } = require('../../api/src/config/token.js');
 
+import { jest } from '@jest/globals';
+
 describe('POST /api/accessibility', () => {
     let authToken;
     let testUser;
+    const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
 
     beforeAll(async () => {
+        // Mock OSM External Service entirely to prevent Network Errors in CI
+        jest.spyOn(openStreetMapService, 'searchLocation').mockResolvedValue([]);
+        jest.spyOn(openStreetMapService, 'getPlaceDetails').mockResolvedValue({ address: 'Mocked Address' });
+        jest.spyOn(openStreetMapService, 'reverseGeocode').mockResolvedValue({ address: 'Mocked Address', osmId: 'mock-osm-123' });
+
         require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
         const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
         await mongoose.connect(uri);
@@ -100,6 +108,7 @@ describe('POST /api/accessibility', () => {
         await AccessibilityProfile.create({
             locationName: 'SLIIT Malabe Campus',
             category: 'university',
+            osmId: 'mock-osm-123',
             coordinates: {
                 type: 'Point',
                 coordinates: [79.9729, 6.9147]
