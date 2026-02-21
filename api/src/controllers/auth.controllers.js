@@ -72,8 +72,22 @@ const login = async (req, res, next) => {
   }
 };
 
+const verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = req.query;
+    await authService.verifyEmail(token);
+    res.status(200).json({ 
+      success: true, 
+      message: "Email verified successfully" 
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   refreshToken,
   register,
   login,
+  verifyEmail,
 };
