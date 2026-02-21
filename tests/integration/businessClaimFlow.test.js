@@ -1,5 +1,6 @@
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
+const { generateToken } = require('../../api/src/config/token.js');
 const request = require('supertest');
 const { app } = require('../../api/src/server.js');
 const mongoose = require('mongoose');
@@ -7,7 +8,6 @@ const mongoose = require('mongoose');
 const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
 const BusinessClaim = require('../../api/src/models/BusinessClaim.js');
 const User = require('../../api/src/models/User.js');
-const { generateToken } = require('../../api/src/config/token.js');
 import { jest } from '@jest/globals';
 
 jest.setTimeout(30000);

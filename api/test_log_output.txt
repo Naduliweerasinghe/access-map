@@ -1,240 +1,118 @@
-  console.log
-    [dotenv@17.3.1] injecting env (5) from .env -- tip: ⚙️  specify custom .env file path with { path: '/custom/path/.env' }
-
-      at _log (node_modules/dotenv/lib/main.js:139:11)
-
-  console.log
-    [dotenv@17.3.1] injecting env (0) from .env -- tip: ⚙️  load multiple .env files with { path: ['.env.local', '.env'] }
-
-      at _log (node_modules/dotenv/lib/main.js:139:11)
-
-  console.log
-    [dotenv@17.3.1] injecting env (0) from ../../api/.env -- tip: ⚙️  suppress all logs with { quiet: true }
-
-      at _log (node_modules/dotenv/lib/main.js:139:11)
-
-(node:13214) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(node:20602) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-  console.error
-    Error claiming business: ValidationError: BusinessClaim validation failed: documents.0.type: `license` is not a valid enum value for path `type`.
-        at model.Object.<anonymous>.Document.invalidate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3405:32)
-        at EmbeddedDocument.Object.<anonymous>.Subdocument.invalidate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/types/subdocument.js:231:12)
-        at validatePath (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3177:13)
-        at processTicksAndRejections (node:internal/process/task_queues:105:5)
-        at async Promise.all (index 0)
-        at EmbeddedDocument.$__validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3118:3)
-        at async Promise.all (index 0)
-        at SchemaDocumentArray.doValidate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schema/documentArray.js:269:3)
-        at validatePath (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3169:7)
-        at async Promise.all (index 3)
-        at model.$__validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3118:3)
-        at model.validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:2687:5)
-        at model.validateBeforeSavePreSave (/Users/yasindu/access-map/api/node_modules/mongoose/lib/plugins/validateBeforeSave.js:39:5)
-        at Kareem.execPre (/Users/yasindu/access-map/api/node_modules/kareem/index.js:70:24)
-        at model.$__save (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:371:5)
-        at model.save (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:614:5)
-        at /Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:2750:9
-        at async Promise.all (index 0)
-        at model.create (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:2735:11)
-        at Object.<anonymous>.exports.claimBusiness (/Users/yasindu/access-map/api/src/controllers/accessibility.controller.js:441:23) {
-      errors: {
-        'documents.0.type': ValidatorError: `license` is not a valid enum value for path `type`.
-            at SchemaString.doValidate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schemaType.js:1425:13)
-            at validatePath (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3169:24)
-            at EmbeddedDocument.$__validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3115:21)
-            at processTicksAndRejections (node:internal/process/task_queues:105:5)
-            at async Promise.all (index 0)
-            at SchemaDocumentArray.doValidate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schema/documentArray.js:269:3)
-            at validatePath (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3169:7)
-            at async Promise.all (index 3)
-            at model.$__validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:3118:3)
-            at model.validate (/Users/yasindu/access-map/api/node_modules/mongoose/lib/document.js:2687:5)
-            at model.validateBeforeSavePreSave (/Users/yasindu/access-map/api/node_modules/mongoose/lib/plugins/validateBeforeSave.js:39:5)
-            at Kareem.execPre (/Users/yasindu/access-map/api/node_modules/kareem/index.js:70:24)
-            at model.$__save (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:371:5)
-            at model.save (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:614:5)
-            at /Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:2750:9
-            at async Promise.all (index 0)
-            at model.create (/Users/yasindu/access-map/api/node_modules/mongoose/lib/model.js:2735:11)
-            at Object.<anonymous>.exports.claimBusiness (/Users/yasindu/access-map/api/src/controllers/accessibility.controller.js:441:23) {
-          properties: [Object],
-          kind: 'enum',
-          path: 'type',
-          value: 'license',
-          reason: undefined,
-          Symbol(mongoose#validatorError): true
-        }
-      },
-      _message: 'BusinessClaim validation failed'
-    }
+FAIL ../tests/integration/createProfile.test.js (9.9 s)
+  ● Console
 
-      463 |         });
-      464 |     } catch (error) {
-    > 465 |         console.error('Error claiming business:', error);
-          |                 ^
-      466 |         res.status(500).json({ success: false, message: 'Error submitting claim request', error: error.message });
-      467 |     }
-      468 | };
+    console.log
+      [dotenv@17.3.1] injecting env (5) from .env -- tip: ⚙️  override existing env vars with { override: true }
 
-      at error (src/controllers/accessibility.controller.js:465:17)
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-  console.error
-    Error reviewing claim: CastError: Cast to ObjectId failed for value "undefined" (type string) at path "_id" for model "BusinessClaim"
-        at SchemaObjectId.Object.<anonymous>.SchemaObjectId.cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schema/objectId.js:253:11)
-        at SchemaObjectId.Object.<anonymous>.SchemaType.applySetters (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schemaType.js:1280:12)
-        at SchemaObjectId.Object.<anonymous>.SchemaType.castForQuery (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schemaType.js:1706:17)
-        at cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/cast.js:386:32)
-        at model.Query.Object.<anonymous>.Query.cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:5088:12)
-        at model.Query.Object.<anonymous>.Query._castConditions (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:2376:10)
-        at model.Query._findOne (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:2716:8)
-        at model.Query.exec (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:4687:80)
-        at processTicksAndRejections (node:internal/process/task_queues:105:5)
-        at Object.<anonymous>.exports.reviewClaim (/Users/yasindu/access-map/api/src/controllers/accessibility.controller.js:561:23) {
-      stringValue: '"undefined"',
-      messageFormat: undefined,
-      kind: 'ObjectId',
-      value: 'undefined',
-      path: '_id',
-      reason: BSONError: input must be a 24 character hex string, 12 byte Uint8Array, or an integer
-          at new ObjectId (/Users/yasindu/access-map/api/node_modules/bson/src/objectid.ts:113:15)
-          at castObjectId (/Users/yasindu/access-map/api/node_modules/mongoose/lib/cast/objectid.js:25:12)
-          at SchemaObjectId.Object.<anonymous>.SchemaObjectId.cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schema/objectId.js:251:12)
-          at SchemaObjectId.Object.<anonymous>.SchemaType.applySetters (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schemaType.js:1280:12)
-          at SchemaObjectId.Object.<anonymous>.SchemaType.castForQuery (/Users/yasindu/access-map/api/node_modules/mongoose/lib/schemaType.js:1706:17)
-          at cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/cast.js:386:32)
-          at model.Query.Object.<anonymous>.Query.cast (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:5088:12)
-          at model.Query.Object.<anonymous>.Query._castConditions (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:2376:10)
-          at model.Query._findOne (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:2716:8)
-          at model.Query.exec (/Users/yasindu/access-map/api/node_modules/mongoose/lib/query.js:4687:80)
-          at processTicksAndRejections (node:internal/process/task_queues:105:5)
-          at Object.<anonymous>.exports.reviewClaim (/Users/yasindu/access-map/api/src/controllers/accessibility.controller.js:561:23),
-      valueType: 'string'
-    }
+    console.log
+      [dotenv@17.3.1] injecting env (0) from .env -- tip: ⚙️  enable debug logging with { debug: true }
 
-      594 |         });
-      595 |     } catch (error) {
-    > 596 |         console.error('Error reviewing claim:', error);
-          |                 ^
-      597 |         res.status(500).json({ success: false, message: 'Error reviewing claim', error: error.message });
-      598 |     }
-      599 | };
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-      at error (src/controllers/accessibility.controller.js:596:17)
+  ● POST /api/accessibility › should create accessibility profile with valid data
 
-  console.warn
-    500 Error body on specific review step: {
-      success: false,
-      message: 'Error reviewing claim',
-      error: 'Cast to ObjectId failed for value "undefined" (type string) at path "_id" for model "BusinessClaim"'
-    }
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
 
-      145 |
-      146 |         if (response.status === 500) {
-    > 147 |             console.warn('500 Error body on specific review step:', response.body);
-          |                     ^
-      148 |         }
-      149 |
-      150 |         expect(response.status).toBe(200);
+      15 |     const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
+      16 |
+    > 17 |     beforeAll(async () => {
+         |     ^
+      18 |         // Suppress expected intentional verbose console logging
+      19 |         jest.spyOn(console, 'error').mockImplementation(() => { });
+      20 |         jest.spyOn(console, 'log').mockImplementation(() => { });
 
-      at Object.warn (../tests/integration/businessClaimFlow.test.js:147:21)
+      at beforeAll (../tests/integration/createProfile.test.js:17:5)
+      at describe (../tests/integration/createProfile.test.js:12:1)
 
-FAIL ../tests/integration/businessClaimFlow.test.js (7.009 s)
-  Business Claim & Administration Flow
-    ✕ Step 1: Ordinary user claims a business location (462 ms)
-    ✕ Step 1b: User cannot claim the SAME business location twice while pending (681 ms)
-    ✕ Step 2: Admin queries pending business claims (465 ms)
-    ✓ Step 3: User tries to access admin query & is blocked (157 ms)
-    ✕ Step 4: Admin specifically approves the claim (187 ms)
-    ✓ Step 5: Processed claims should NOT be in the pending list anymore (355 ms)
-    ✕ Step 6: User queries their own businesses and sees newly claimed one (253 ms)
+  ● POST /api/accessibility › should return 401 without authentication
 
-  ● Business Claim & Administration Flow › Step 1: Ordinary user claims a business location
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
 
-    expect(received).toBe(expected) // Object.is equality
+      15 |     const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
+      16 |
+    > 17 |     beforeAll(async () => {
+         |     ^
+      18 |         // Suppress expected intentional verbose console logging
+      19 |         jest.spyOn(console, 'error').mockImplementation(() => { });
+      20 |         jest.spyOn(console, 'log').mockImplementation(() => { });
 
-    Expected: 201
-    Received: 500
+      at beforeAll (../tests/integration/createProfile.test.js:17:5)
+      at describe (../tests/integration/createProfile.test.js:12:1)
 
-      93 |             });
-      94 |
-    > 95 |         expect(response.status).toBe(201);
-         |                                 ^
-      96 |         expect(response.body.success).toBe(true);
-      97 |         expect(response.body.claimId).toBeDefined();
-      98 |
+  ● POST /api/accessibility › should return 409 if profile already exists
 
-      at Object.toBe (../tests/integration/businessClaimFlow.test.js:95:33)
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
 
-  ● Business Claim & Administration Flow › Step 1b: User cannot claim the SAME business location twice while pending
+      15 |     const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
+      16 |
+    > 17 |     beforeAll(async () => {
+         |     ^
+      18 |         // Suppress expected intentional verbose console logging
+      19 |         jest.spyOn(console, 'error').mockImplementation(() => { });
+      20 |         jest.spyOn(console, 'log').mockImplementation(() => { });
 
-    expect(received).toBe(expected) // Object.is equality
+      at beforeAll (../tests/integration/createProfile.test.js:17:5)
+      at describe (../tests/integration/createProfile.test.js:12:1)
 
-    Expected: 400
-    Received: 201
+  ● POST /api/accessibility › should return 400 for invalid location name (validation failure)
 
-      108 |             });
-      109 |
-    > 110 |         expect(response.status).toBe(400);
-          |                                 ^
-      111 |         expect(response.body.success).toBe(false);
-      112 |         expect(response.body.message).toBe('Pending claim already exists');
-      113 |     });
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
 
-      at Object.toBe (../tests/integration/businessClaimFlow.test.js:110:33)
+      15 |     const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
+      16 |
+    > 17 |     beforeAll(async () => {
+         |     ^
+      18 |         // Suppress expected intentional verbose console logging
+      19 |         jest.spyOn(console, 'error').mockImplementation(() => { });
+      20 |         jest.spyOn(console, 'log').mockImplementation(() => { });
 
-  ● Business Claim & Administration Flow › Step 2: Admin queries pending business claims
+      at beforeAll (../tests/integration/createProfile.test.js:17:5)
+      at describe (../tests/integration/createProfile.test.js:12:1)
 
-    expect(received).toBeDefined()
+PASS ../tests/integration/businessClaimFlow.test.js (67.554 s)
+  ● Console
 
-    Received: undefined
+    console.log
+      [dotenv@17.3.1] injecting env (5) from .env -- tip: 🤖 agentic secret storage: https://dotenvx.com/as2
 
-      123 |
-      124 |         const claim = response.body.data.find(c => c._id === businessClaimId);
-    > 125 |         expect(claim).toBeDefined();
-          |                       ^
-      126 |         expect(claim.status).toBe('pending');
-      127 |     });
-      128 |
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-      at Object.toBeDefined (../tests/integration/businessClaimFlow.test.js:125:23)
+    console.log
+      [dotenv@17.3.1] injecting env (0) from .env -- tip: ⚙️  specify custom .env file path with { path: '/custom/path/.env' }
 
-  ● Business Claim & Administration Flow › Step 4: Admin specifically approves the claim
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-    expect(received).toBe(expected) // Object.is equality
+    console.log
+      [dotenv@17.3.1] injecting env (0) from ../../api/.env -- tip: 🛡️ auth for agents: https://vestauth.com
 
-    Expected: 200
-    Received: 500
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-      148 |         }
-      149 |
-    > 150 |         expect(response.status).toBe(200);
-          |                                 ^
-      151 |         expect(response.body.success).toBe(true);
-      152 |         expect(response.body.data.status).toBe('approved');
-      153 |     });
+PASS ../tests/integration/health.test.js
+  ● Console
 
-      at Object.toBe (../tests/integration/businessClaimFlow.test.js:150:33)
+    console.log
+      [dotenv@17.3.1] injecting env (5) from .env -- tip: 🛠️  run anywhere with `dotenvx run -- yourcommand`
 
-  ● Business Claim & Administration Flow › Step 6: User queries their own businesses and sees newly claimed one
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-    expect(received).toBeGreaterThanOrEqual(expected)
+    console.log
+      [dotenv@17.3.1] injecting env (0) from .env -- tip: 🔐 prevent committing .env to code: https://dotenvx.com/precommit
 
-    Expected: >= 1
-    Received:    0
+      at _log (node_modules/dotenv/lib/main.js:139:11)
 
-      171 |         expect(response.status).toBe(200);
-      172 |         expect(response.body.success).toBe(true);
-    > 173 |         expect(response.body.count).toBeGreaterThanOrEqual(1);
-          |                                     ^
-      174 |
-      175 |         const business = response.body.data.find(b => b._id.toString() === testProfile._id.toString());
-      176 |         expect(business).toBeDefined();
+PASS ../tests/unit/accessibility.controller.test.js
+PASS ../tests/unit/basic.test.js
 
-      at Object.toBeGreaterThanOrEqual (../tests/integration/businessClaimFlow.test.js:173:37)
-
-Test Suites: 1 failed, 1 total
-Tests:       5 failed, 2 passed, 7 total
+Test Suites: 1 failed, 4 passed, 5 total
+Tests:       4 failed, 31 passed, 35 total
 Snapshots:   0 total
-Time:        7.035 s, estimated 8 s
-Ran all test suites matching /\/Users\/yasindu\/access-map\/tests\/integration\/businessClaimFlow.test.js/i.
-Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+Time:        78.072 s
+Ran all test suites.

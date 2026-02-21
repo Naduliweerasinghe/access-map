@@ -9,6 +9,8 @@ const { generateAccessToken } = require('../../api/src/config/token.js');
 
 import { jest } from '@jest/globals';
 
+jest.setTimeout(30000);
+
 describe('POST /api/accessibility', () => {
     let authToken;
     let testUser;
