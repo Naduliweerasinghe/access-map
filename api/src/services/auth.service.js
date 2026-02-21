@@ -1,6 +1,31 @@
 const User = require("../models/User");
-const { generateToken } = require("../config/token");
+const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require("../config/token");
 const AppError = require("../utils/AppError");
+
+const refreshToken = async (refreshToken) => {
+  if (!refreshToken) {
+    throw new AppError("Refresh token is required", 400);
+  }
+
+  try {
+    const decoded = verifyRefreshToken(refreshToken);
+
+    const user = await User.findById(decoded.id);
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    const newAccessToken = generateAccessToken(user);
+    const newRefreshToken = generateRefreshToken(user);
+
+    return {
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    };
+  } catch (error) {
+    throw new AppError("Invalid or expired refresh token", 401);
+  }
+};
 
 const register = async (userData) => {
   const { email, password, firstName, lastName } = userData;
@@ -10,7 +35,6 @@ const register = async (userData) => {
   }
 
   const existingUser = await User.findOne({ email });
-  console.log("Existing user:", existingUser);
   if (existingUser) {
     throw new AppError("Email already in use", 409);
   }
@@ -21,6 +45,9 @@ const register = async (userData) => {
     firstName,
     lastName,
   });
+
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
   
   return {
     user: {
@@ -30,7 +57,8 @@ const register = async (userData) => {
       lastName: user.lastName,
       role: user.role,
     },
-    token: generateToken(user),
+    accessToken,
+    refreshToken,
   };
 };
 
@@ -49,10 +77,15 @@ const login = async (email, password) => {
     throw new AppError("Invalid email or password", 401);
   }
 
-  await User.findByIdAndUpdate(
-    user._id, 
-    { $set: { lastLoginAt: new Date() } }
-  );
+  if (!user.isVerified) {
+    throw new AppError("Please verify your email to login", 403);
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
 
   return {
     user: {
@@ -62,11 +95,13 @@ const login = async (email, password) => {
       lastName: user.lastName,
       role: user.role,
     },
-    token: generateToken(user),
+    accessToken,
+    refreshToken,
   };
 };
 
 module.exports = {
+  refreshToken,
   register,
   login,
 };

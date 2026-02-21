@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       MONGO_URI: ${{ secrets.MONGO_URI }}
-      JWT_SECRET: "test_jwt_secret_for_ci_environment_only"
-      JWT_EXPIRES_IN: "1d"
+      JWT_ACCESS_SECRET: "test_jwt_access_secret_for_ci_environment_only"
+      JWT_REFRESH_SECRET: "test_jwt_refresh_secret_for_ci_environment_only"
+      JWT_ACCESS_EXPIRES_IN: "15m"
+      JWT_REFRESH_EXPIRES_IN: "7d"
     
     defaults:
       run:

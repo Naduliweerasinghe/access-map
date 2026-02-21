@@ -1,10 +1,13 @@
 const express = require('express');
+const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const errorHandler = require('./middleware/errorHandler');
 const { connectDB } = require('./config/db');
 
 const authRoutes = require('./routes/auth.routes');
+const accessibilityRoutes = require('./routes/accessibility.routes');
+
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
 
@@ -13,10 +16,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 10000;
 
-app.use(cors());
 app.use(express.json());
-
-const accessibilityRoutes = require('./routes/accessibility.routes');
+app.use(cookieParser());
+app.use(cors());
 
 // Swagger Documentation Route
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {

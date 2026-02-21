@@ -1,4 +1,4 @@
-const jwt = require("jsonwebtoken");
+const { verifyAccessToken } = require("../config/token");
 const User = require("../models/User");
 const AppError = require("../utils/AppError");
 
@@ -14,7 +14,7 @@ const protect = async (req, res, next) => {
       return next(new AppError("You are not logged in. Please log in to get access.", 401));
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = verifyAccessToken(token);
 
     const currentUser = await User.findById(decoded.id);
     if (!currentUser) {
