@@ -5,7 +5,7 @@ const { app } = require('../../api/src/server.js');
 const mongoose = require('mongoose');
 const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
 const User = require('../../api/src/models/User.js');
-const { generateToken } = require('../../api/src/config/token.js');
+const { generateAccessToken } = require('../../api/src/config/token.js');
 
 import { jest } from '@jest/globals';
 
@@ -27,8 +27,10 @@ describe('POST /api/accessibility', () => {
         require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
 
         // Ensure JWT Secret exists strictly locally for tests in CI runner pipelines
-        process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_for_ci_environment_only';
-        process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
+        process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'test_jwt_access_secret_for_ci_environment_only';
+        process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test_jwt_refresh_secret_for_ci_environment_only';
+        process.env.JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
+        process.env.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
         const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
         await mongoose.connect(uri);
@@ -48,7 +50,7 @@ describe('POST /api/accessibility', () => {
             role: 'user'
         });
 
-        authToken = generateToken(testUser);
+        authToken = generateAccessToken(testUser);
     });
 
     afterAll(async () => {

@@ -124,4 +124,14 @@ router.post(
   authController.login
 );
 
+/**
+ * @route POST /api/auth/refresh-token
+ * @desc Refresh access token using refresh token
+ * @access Public (but requires valid refresh token cookie)
+ */
+router.post(
+  "/refresh-token", 
+  authController.refreshToken
+);
+
 module.exports = router;

@@ -1,13 +1,46 @@
 const authService = require("../services/auth.service");
 
+const refreshToken = async (req, res, next) => {
+  try {
+    const token = req.cookies.refreshToken;
+
+    const { accessToken, refreshToken } = await authService.refreshToken(token);
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        accessToken,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const register = async (req, res, next) => {
   try {
-    const result = await authService.register(req.body);
+    const { user, accessToken, refreshToken } = await authService.register(req.body);
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
 
     res.status(201).json({
       success: true,
-      message: "User registered successfully",
-      data: result,
+      data: {
+        user,
+        accessToken,
+      },
     });
   } catch (error) {
     return next(error);
@@ -16,15 +49,23 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
   try {
-    const result = await authService.login(
-      req.body.email,
-      req.body.password
-    );
+    const { email, password } = req.body;
+
+    const { user, accessToken, refreshToken } = await authService.login(email, password);
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
 
     res.status(200).json({
       success: true,
-      message: "User logged in successfully",
-      data: result,
+      data: {
+        user,
+        accessToken,
+      },
     });
   } catch (error) {
     return next(error);
@@ -32,6 +73,7 @@ const login = async (req, res, next) => {
 };
 
 module.exports = {
+  refreshToken,
   register,
   login,
 };
