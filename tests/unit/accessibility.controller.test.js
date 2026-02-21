@@ -4,6 +4,7 @@ const require = createRequire(import.meta.url);
 
 const accessibilityController = require('../../api/src/controllers/accessibility.controller.js');
 const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
+const BusinessClaim = require('../../api/src/models/BusinessClaim.js');
 const User = require('../../api/src/models/User.js');
 const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
 
@@ -240,4 +241,157 @@ describe('Accessibility Controller Unit Tests', () => {
             expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
         });
     });
+
+    // --- BUSINESS CLAIM TESTS --- //
+
+    describe('claimBusiness', () => {
+        it('should return 400 if ID is not a valid ObjectId', async () => {
+            req.params.id = 'not_a_valid_id';
+            await accessibilityController.claimBusiness(req, res);
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+                message: 'Invalid Profile ID format'
+            }));
+        });
+
+        it('should return 404 if profile not found', async () => {
+            req.params.id = '507f1f77bcf86cd799439011'; // valid format
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue(null);
+
+            await accessibilityController.claimBusiness(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(404);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Profile not found' }));
+        });
+
+        it('should return 400 if profile is already claimed', async () => {
+            req.params.id = '507f1f77bcf86cd799439011';
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue({ isClaimed: true });
+
+            await accessibilityController.claimBusiness(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(400);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Location already claimed' }));
+        });
+
+        it('should claim business and return 201 when valid', async () => {
+            req.params.id = '507f1f77bcf86cd799439011';
+            req.body = { role: 'owner', documents: [] };
+
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue({ isClaimed: false });
+            BusinessClaim.findOne = jest.fn().mockResolvedValue(null);
+
+            BusinessClaim.create = jest.fn().mockResolvedValue({ _id: 'claim_1' });
+
+            await accessibilityController.claimBusiness(req, res);
+
+            expect(BusinessClaim.create).toHaveBeenCalled();
+            expect(res.status).toHaveBeenCalledWith(201);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                claimId: 'claim_1'
+            }));
+        });
+    });
+
+    describe('getBusinessDashboard', () => {
+        it('should compute totals and return dashboard data', async () => {
+            const mockBusinesses = [
+                { totalReviews: 5 },
+                { totalReviews: 2 }
+            ];
+            AccessibilityProfile.find = jest.fn().mockResolvedValue(mockBusinesses);
+
+            await accessibilityController.getBusinessDashboard(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                data: expect.objectContaining({
+                    totalLocations: 2,
+                    totalReviews: 7
+                })
+            }));
+        });
+    });
+
+    describe('getMyBusinesses', () => {
+        it('should return user businesses', async () => {
+            const mockBusinesses = [{ _id: 'biz1' }];
+            AccessibilityProfile.find = jest.fn().mockReturnValue(mockMongooseQuery(mockBusinesses));
+
+            await accessibilityController.getMyBusinesses(req, res);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                count: 1,
+                data: mockBusinesses
+            }));
+        });
+    });
+
+    // --- ADMIN CLAIMS TESTS --- //
+
+    describe('getPendingClaims', () => {
+        it('should reject non-admin users with 403', async () => {
+            req.user = { role: 'user' };
+            await accessibilityController.getPendingClaims(req, res);
+            expect(res.status).toHaveBeenCalledWith(403);
+        });
+
+        it('should return pending claims for admin users', async () => {
+            req.user = { role: 'admin' };
+            const mockClaims = [{ _id: 'claim_1' }];
+
+            const populate2 = jest.fn().mockResolvedValue(mockClaims);
+            const populate1 = jest.fn().mockReturnValue({ populate: populate2 });
+            BusinessClaim.find = jest.fn().mockReturnValue({ populate: populate1 });
+
+            await accessibilityController.getPendingClaims(req, res);
+
+            expect(BusinessClaim.find).toHaveBeenCalledWith({ status: 'pending' });
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }));
+        });
+    });
+
+    describe('reviewClaim', () => {
+        it('should reject non-admin users with 403', async () => {
+            req.user = { role: 'user' };
+            await accessibilityController.reviewClaim(req, res);
+            expect(res.status).toHaveBeenCalledWith(403);
+        });
+
+        it('should approve claim and update profile', async () => {
+            req.user = { role: 'admin', _id: 'admin_id' };
+            req.params.claimId = 'claim_123';
+            req.body = { status: 'approved' };
+
+            const mockClaim = {
+                status: 'pending',
+                profileId: 'prof_1',
+                claimedBy: 'user_1',
+                save: jest.fn().mockResolvedValue(true)
+            };
+            const mockProfile = {
+                isClaimed: false,
+                claimedBy: null,
+                save: jest.fn().mockResolvedValue(true)
+            };
+
+            BusinessClaim.findById = jest.fn().mockResolvedValue(mockClaim);
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue(mockProfile);
+
+            await accessibilityController.reviewClaim(req, res);
+
+            expect(mockClaim.status).toBe('approved');
+            expect(mockProfile.isClaimed).toBe(true);
+            expect(mockProfile.claimedBy).toBe('user_1');
+            expect(mockProfile.save).toHaveBeenCalled();
+            expect(mockClaim.save).toHaveBeenCalled();
+            expect(res.status).toHaveBeenCalledWith(200);
+        });
+    });
+
 });

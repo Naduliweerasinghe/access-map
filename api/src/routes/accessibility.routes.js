@@ -123,6 +123,12 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
+router.get('/business/dashboard', protect, accessibilityController.getBusinessDashboard);
+router.get('/business/mine', protect, accessibilityController.getMyBusinesses);
+router.get('/admin/claims/pending', protect, accessibilityController.getPendingClaims);
+router.post('/admin/claims/:claimId/review', protect, accessibilityController.reviewClaim);
+router.post('/:id/claim', protect, accessibilityController.claimBusiness);
+
 router.get('/:id', accessibilityController.getAccessibilityProfile);
 
 /**

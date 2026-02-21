@@ -1,6 +1,7 @@
 const AccessibilityProfile = require('../models/AccessibilityProfile');
 const openStreetMapService = require('../services/openStreetMap.service');
 const User = require('../models/User');
+const BusinessClaim = require('../models/BusinessClaim');
 
 /**
  * @route   POST /api/accessibility
@@ -385,4 +386,214 @@ exports.updateAccessibilityInfo = async (req, res) => {
     }
 };
 
+/**
+ * @route   POST /api/accessibility/:id/claim
+ * @desc    Claim a business location
+ * @access  Private
+ */
+exports.claimBusiness = async (req, res) => {
+    try {
+        const profileId = req.params.id;
+        const { role, documents, additionalInfo } = req.body;
 
+        // Ensure ID is valid Mongo ObjectId first before attempting DB queries
+        const mongoose = require('mongoose');
+        if (!mongoose.Types.ObjectId.isValid(profileId)) {
+            return res.status(400).json({ success: false, message: 'Invalid Profile ID format' });
+        }
+
+        const profile = await AccessibilityProfile.findById(profileId);
+        if (!profile) {
+            return res.status(404).json({ success: false, message: 'Profile not found' });
+        }
+
+        if (profile.isClaimed) {
+            return res.status(400).json({ success: false, message: 'Location already claimed' });
+        }
+
+        // Check if there is already a pending claim by this user for this profile
+        const existingClaim = await BusinessClaim.findOne({ profileId, claimedBy: req.user._id, status: 'pending' });
+        if (existingClaim) {
+            return res.status(400).json({ success: false, message: 'Pending claim already exists' });
+        }
+
+        // Mock AI analysis for now as per instructions
+        const aiAnalysis = {
+            documentVerification: {
+                businessLicense: {
+                    valid: true,
+                    confidence: 94,
+                    extractedInfo: {
+                        businessName: profile.locationName,
+                        registrationNumber: "PV" + Math.floor(Math.random() * 100000),
+                        ownerName: req.user.name || "Unknown"
+                    }
+                },
+                governmentId: {
+                    valid: true,
+                    confidence: 89
+                }
+            },
+            recommendedAction: "approve",
+            humanReviewRequired: false
+        };
+
+        const claim = await BusinessClaim.create({
+            profileId,
+            claimedBy: req.user._id,
+            role,
+            documents,
+            additionalInfo,
+            status: 'pending',
+            aiAnalysis
+        });
+
+        res.status(201).json({
+            success: true,
+            claimId: claim._id,
+            status: "pending_verification",
+            message: "Claim submitted successfully. We'll review within 24 hours.",
+            aiAnalysis,
+            estimatedReviewTime: "24 hours",
+            nextSteps: [
+                "Admin will review your documents",
+                "You'll receive email notification",
+                "Once approved, you can manage this location"
+            ]
+        });
+    } catch (error) {
+        console.error('Error claiming business:', error);
+        res.status(500).json({ success: false, message: 'Error submitting claim request', error: error.message });
+    }
+};
+
+/**
+ * @route   GET /api/accessibility/business/dashboard
+ * @desc    Get business analytics dashboard
+ * @access  Private (Business owners)
+ */
+exports.getBusinessDashboard = async (req, res) => {
+    try {
+        const businesses = await AccessibilityProfile.find({ claimedBy: req.user._id });
+
+        const totalLocations = businesses.length;
+        const totalReviews = businesses.reduce((acc, profile) => acc + (profile.totalReviews || 0), 0);
+
+        res.status(200).json({
+            success: true,
+            data: {
+                totalLocations,
+                totalReviews,
+                recentActivity: [],
+                locations: businesses
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching business dashboard:', error);
+        res.status(500).json({ success: false, message: 'Error fetching dashboard', error: error.message });
+    }
+};
+
+/**
+ * @route   GET /api/accessibility/business/mine
+ * @desc    Get all claimed locations
+ * @access  Private (Business owners)
+ */
+exports.getMyBusinesses = async (req, res) => {
+    try {
+        const businesses = await AccessibilityProfile.find({ claimedBy: req.user._id })
+            .populate('addedBy', 'name');
+
+        res.status(200).json({
+            success: true,
+            count: businesses.length,
+            data: businesses
+        });
+    } catch (error) {
+        console.error('Error fetching user businesses:', error);
+        res.status(500).json({ success: false, message: 'Error fetching businesses', error: error.message });
+    }
+};
+
+/**
+ * @route   GET /api/accessibility/admin/claims/pending
+ * @desc    Get all pending business claims (Admin only)
+ * @access  Private (Admin only)
+ */
+exports.getPendingClaims = async (req, res) => {
+    try {
+        if (req.user.role !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Admin access required' });
+        }
+
+        const claims = await BusinessClaim.find({ status: 'pending' })
+            .populate('profileId', 'locationName category address contact')
+            .populate('claimedBy', 'firstName lastName email');
+
+        res.status(200).json({
+            success: true,
+            count: claims.length,
+            data: claims
+        });
+    } catch (error) {
+        console.error('Error fetching pending claims:', error);
+        res.status(500).json({ success: false, message: 'Error fetching claims', error: error.message });
+    }
+};
+
+/**
+ * @route   POST /api/accessibility/admin/claims/:claimId/review
+ * @desc    Approve or reject a business claim (Admin only)
+ * @access  Private (Admin only)
+ */
+exports.reviewClaim = async (req, res) => {
+    try {
+        if (req.user.role !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Admin access required' });
+        }
+
+        const { status, reviewNotes } = req.body;
+
+        if (!['approved', 'rejected'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Status must be approved or rejected' });
+        }
+
+        const claim = await BusinessClaim.findById(req.params.claimId);
+        if (!claim) {
+            return res.status(404).json({ success: false, message: 'Claim not found' });
+        }
+
+        if (claim.status !== 'pending') {
+            return res.status(400).json({ success: false, message: 'Claim has already been processed' });
+        }
+
+        claim.status = status;
+        claim.reviewNotes = reviewNotes || '';
+        claim.reviewedBy = req.user._id;
+
+        if (status === 'approved') {
+            claim.approvedAt = new Date();
+
+            // Update the accessibility profile to officially assign the business owner
+            const profile = await AccessibilityProfile.findById(claim.profileId);
+            if (profile) {
+                profile.isClaimed = true;
+                profile.claimedBy = claim.claimedBy;
+                await profile.save();
+            }
+        } else {
+            claim.rejectedAt = new Date();
+        }
+
+        await claim.save();
+
+        res.status(200).json({
+            success: true,
+            message: `Claim successfully ${status}`,
+            data: claim
+        });
+    } catch (error) {
+        console.error('Error reviewing claim:', error);
+        res.status(500).json({ success: false, message: 'Error reviewing claim', error: error.message });
+    }
+};
