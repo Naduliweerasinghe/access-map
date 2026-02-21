@@ -1,6 +1,5 @@
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { generateToken } = require('../../api/src/config/token.js');
 const request = require('supertest');
 const { app } = require('../../api/src/server.js');
 const mongoose = require('mongoose');
@@ -19,6 +18,8 @@ describe('Business Claim & Administration Flow', () => {
     let businessClaimId;
 
     beforeAll(async () => {
+        const { generateAccessToken } = require('../../api/src/config/token.js');
+
         // Suppress expected intentional verbose console logging
         // jest.spyOn(console, 'error').mockImplementation(() => { });
         // jest.spyOn(console, 'log').mockImplementation(() => { });
@@ -26,8 +27,10 @@ describe('Business Claim & Administration Flow', () => {
         require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
 
         // Ensure JWT Secret exists strictly locally for tests in CI runner pipelines
-        process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_for_ci_environment_only';
-        process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
+        process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'test_jwt_access_secret_for_ci_environment_only';
+        process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test_jwt_refresh_secret_for_ci_environment_only';
+        process.env.JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
+        process.env.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
         // Set test db mapping explicitly to test database namespace isolated from primary
         const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
@@ -55,8 +58,8 @@ describe('Business Claim & Administration Flow', () => {
             role: 'user'
         });
 
-        adminToken = generateToken(testAdmin);
-        userToken = generateToken(testOwnerUser);
+        adminToken = generateAccessToken(testAdmin);
+        userToken = generateAccessToken(testOwnerUser);
 
         // 2. Create the baseline accessibility profile standardizing mapping parameters
         testProfile = await AccessibilityProfile.create({
