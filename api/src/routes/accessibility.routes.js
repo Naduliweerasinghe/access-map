@@ -123,10 +123,236 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
+/**
+ * @swagger
+ * /api/v1/accessibility/business/dashboard:
+ *   get:
+ *     summary: Get business dashboard for claimed location
+ *     description: Returns dashboard stats and details for the business location claimed by the authenticated user.
+ *     tags: [Business]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Dashboard data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: No claimed business found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.get('/business/dashboard', protect, accessibilityController.getBusinessDashboard);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/business/mine:
+ *   get:
+ *     summary: Get all businesses claimed by the current user
+ *     description: Returns a list of all accessibility profiles that have been claimed and approved for the authenticated user.
+ *     tags: [Business]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of claimed businesses
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.get('/business/mine', protect, accessibilityController.getMyBusinesses);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/admin/claims/pending:
+ *   get:
+ *     summary: Get all pending business claims (Admin only)
+ *     description: Returns a list of all business claims with status 'pending'. Accessible only by admin users.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of pending claims
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Forbidden – admin role required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.get('/admin/claims/pending', protect, accessibilityController.getPendingClaims);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/admin/claims/{claimId}/review:
+ *   post:
+ *     summary: Approve or reject a business claim (Admin only)
+ *     description: Allows an admin to review a pending business claim, setting its status to 'approved' or 'rejected'.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: claimId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The ID of the business claim to review
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [approved, rejected]
+ *                 example: approved
+ *               reviewNotes:
+ *                 type: string
+ *                 example: Documentation verified successfully
+ *     responses:
+ *       200:
+ *         description: Claim reviewed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       400:
+ *         description: Invalid status value
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Forbidden – admin role required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: Claim not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.post('/admin/claims/:claimId/review', protect, accessibilityController.reviewClaim);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/{id}/claim:
+ *   post:
+ *     summary: Submit a business ownership claim
+ *     description: Allows an authenticated user to submit a claim to own/manage an accessibility profile location by providing supporting documents.
+ *     tags: [Business]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The accessibility profile ID to claim
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - role
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [owner, manager, staff]
+ *                 example: owner
+ *               documents:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     type:
+ *                       type: string
+ *                       enum: [business_license, government_id, utility_bill, tax_document]
+ *                       example: business_license
+ *                     url:
+ *                       type: string
+ *                       example: https://storage.example.com/doc.pdf
+ *               additionalInfo:
+ *                 type: string
+ *                 example: We have operated this location since 2018
+ *     responses:
+ *       201:
+ *         description: Claim submitted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 claimId:
+ *                   type: string
+ *                   example: 64abc123def456789
+ *       400:
+ *         description: Location already claimed or duplicate pending claim
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: Accessibility profile not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.post('/:id/claim', protect, accessibilityController.claimBusiness);
 
 router.get('/:id', accessibilityController.getAccessibilityProfile);
