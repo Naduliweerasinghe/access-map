@@ -163,7 +163,7 @@ describe('POST /api/accessibility', () => {
                 }
             });
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(422); // Joi validation returns 422 Unprocessable Entity
         expect(response.body.success).toBe(false);
         expect(response.body).toHaveProperty('errors');
     });
