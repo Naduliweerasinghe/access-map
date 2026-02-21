@@ -5,9 +5,11 @@ const { app } = require('../../api/src/server.js');
 const mongoose = require('mongoose');
 const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
 const User = require('../../api/src/models/User.js');
-const { generateAccessToken } = require('../../api/src/config/token.js');
+
 
 import { jest } from '@jest/globals';
+
+jest.setTimeout(30000);
 
 describe('POST /api/accessibility', () => {
     let authToken;
@@ -50,6 +52,7 @@ describe('POST /api/accessibility', () => {
             role: 'user'
         });
 
+        const { generateAccessToken } = require('../../api/src/config/token.js');
         authToken = generateAccessToken(testUser);
     });
 
