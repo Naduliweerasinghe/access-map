@@ -17,8 +17,19 @@ const googleLoginSchema = Joi.object({
   idToken: Joi.string().required(),
 });
 
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().email().lowercase().trim().required(),
+});
+
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().required(),
+  password: Joi.string().min(6).max(1024).required(),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
   googleLoginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 };
