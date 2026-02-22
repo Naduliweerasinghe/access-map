@@ -293,7 +293,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
-                    currentToken = data.data.token;
+                    currentToken = data.data.accessToken;
                     document.getElementById('authStatusText').textContent = `Logged in successfully!`;
                     document.getElementById('authStatusText').classList.add('logged-in');
                     document.getElementById('loginForm').classList.add('hidden');
@@ -324,7 +324,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
-                    currentToken = data.data.token;
+                    currentToken = data.data.accessToken;
                     document.getElementById('authStatusText').textContent = `Registered & Logged in!`;
                     document.getElementById('authStatusText').classList.add('logged-in');
                     document.getElementById('loginForm').classList.add('hidden');
