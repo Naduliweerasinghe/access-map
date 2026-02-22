@@ -27,7 +27,7 @@ describe('Authentication & Email verification flow', () => {
     process.env.BASE_URL = process.env.BASE_URL || 'http://localhost:10000';
     process.env.API_URL = process.env.API_URL ;
 
-    const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
+    const uri = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
     await mongoose.connect(uri);
   });
 

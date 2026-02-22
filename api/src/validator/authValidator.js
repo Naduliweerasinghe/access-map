@@ -12,7 +12,13 @@ const loginSchema = Joi.object({
   password: Joi.string().min(6).max(1024).required(),
 });
 
+// Schema for google sign-in
+const googleLoginSchema = Joi.object({
+  idToken: Joi.string().required(),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
+  googleLoginSchema,
 };
