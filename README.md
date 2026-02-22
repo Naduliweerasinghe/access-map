@@ -2,7 +2,14 @@
 
 AccessMap is a robust, structured Node.js Express backend serving a crowdsourced platform designed for rating and discovering accessibility features of public spaces. The core goal of this application is to help people with disabilities easily and safely navigate their environment. This repository encompasses full lifecycle authentication, dedicated accessibility tracking routes, integrated map logic, comprehensive unit/integration testing, and real-time interactive API documentation via Swagger OpenAPI v3.
 
-## 🚀 System Architecture & Key Components
+## 🌐 Live Deployment
+
+| Resource | URL |
+|---|---|
+| 📖 **Interactive API Docs** | [https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/) |
+| � **Health Check** | [https://access-map-8cwx.onrender.com/api/v1/health](https://access-map-8cwx.onrender.com/api/v1/health) |
+
+## �🚀 System Architecture & Key Components
 
 - **User & Authentication System**: Complete user lifecycle via JWT Bearer-token authentication with robust validations.
 - **Location Discovery & Reviews**: Integration with mapping data (OpenStreetMap) alongside customized coordinate discovery routines.
@@ -117,5 +124,9 @@ Any route annotated with `security: - bearerAuth: []` inside the swagger endpoin
 ## 📖 Swagger Documentation URL
 Interactive documentation, endpoint testing features, and route summaries are continuously updated and automatically compiled when running the environment context.
 
-Once the application triggers successfully running locally, look at your terminal for the generated URL. For example, if your `.env` specifies port 5001, it will be:
+### 🚀 Production (Deployed)
+👉 **[https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/)**
+
+### 💻 Local Development
+Once the application is running locally, the docs are served at:
 👉 **[http://localhost:5001/docs](http://localhost:5001/docs)**
