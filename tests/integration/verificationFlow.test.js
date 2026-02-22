@@ -26,7 +26,7 @@ describe('Community Verification Flow', () => {
         process.env.JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
         process.env.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
-        const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
+        const uri = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
         await mongoose.connect(uri);
 
         // Clean slate

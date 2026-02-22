@@ -129,6 +129,20 @@ const googleLogin = async (req, res, next) => {
   }
 };
 
+// logout user by clearing refresh token cookie
+const logout = async (req, res, next) => {
+  try {
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+    });
+    res.status(200).json({ success: true, message: "Logged out successfully" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   refreshToken,
   register,
@@ -137,4 +151,5 @@ module.exports = {
   googleLogin,
   forgotPassword,
   resetPassword,
+  logout,
 };
