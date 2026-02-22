@@ -290,7 +290,7 @@
                     if (data.data.user.role !== 'admin') {
                         alert(`Warning: Server says you are role '${data.data.user.role}', not 'admin'. The admin endpoints may block you!`);
                     }
-                    currentToken = data.data.token;
+                    currentToken = data.data.accessToken;
                     document.getElementById('authStatusText').textContent = `Logged in successfully! [Role: ${data.data.user.role}]`;
                     document.getElementById('authStatusText').classList.add('logged-in');
                     document.getElementById('loginForm').classList.add('hidden');

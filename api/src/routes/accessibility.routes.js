@@ -355,6 +355,137 @@ router.post('/admin/claims/:claimId/review', protect, accessibilityController.re
  */
 router.post('/:id/claim', protect, accessibilityController.claimBusiness);
 
+/**
+ * @swagger
+ * /api/v1/accessibility/{id}/verify:
+ *   post:
+ *     summary: Submit a community verification for a profile
+ *     description: >
+ *       Authenticated users can verify that an accessibility profile is accurate.
+ *       Each user can only verify a profile once. When 5 unique users verify the
+ *       same profile it becomes **community_verified** and all 5 verifiers each
+ *       earn **20 points**. You cannot verify your own profile.
+ *     tags: [Accessibility]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The accessibility profile ID to verify
+ *     responses:
+ *       200:
+ *         description: Verification recorded successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Verification recorded (3/5 needed for community verified status)"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     verificationLevel:
+ *                       type: string
+ *                       enum: [unverified, community_verified, official_verified]
+ *                       example: unverified
+ *                     communityVerificationCount:
+ *                       type: integer
+ *                       example: 3
+ *                     isNowCommunityVerified:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: Already verified or self-verification attempt
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: Profile not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post('/:id/verify', protect, accessibilityController.verifyProfile);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/{id}/verification:
+ *   get:
+ *     summary: Get the community verification status of a profile
+ *     description: Returns the current verification level, how many users have verified it, who verified it, and how many more verifications are needed to reach community_verified status.
+ *     tags: [Accessibility]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The accessibility profile ID
+ *     responses:
+ *       200:
+ *         description: Verification status retrieved
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     locationName:
+ *                       type: string
+ *                       example: SLIIT Malabe Campus
+ *                     verificationLevel:
+ *                       type: string
+ *                       enum: [unverified, community_verified, official_verified]
+ *                     communityVerificationCount:
+ *                       type: integer
+ *                       example: 3
+ *                     remainingForCommunityVerification:
+ *                       type: integer
+ *                       example: 2
+ *                     lastVerified:
+ *                       type: string
+ *                       format: date-time
+ *                     verifiedBy:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           name:
+ *                             type: string
+ *                             example: Yasindu Lochana
+ *                           verifiedAt:
+ *                             type: string
+ *                             format: date-time
+ *       404:
+ *         description: Profile not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.get('/:id/verification', accessibilityController.getVerificationStatus);
+
 router.get('/:id', accessibilityController.getAccessibilityProfile);
 
 /**

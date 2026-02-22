@@ -342,7 +342,20 @@ const accessibilityProfileSchema = new mongoose.Schema({
             default: 0
         },
         lastCommunityVerification: Date,
-        verificationNotes: String
+        verificationNotes: String,
+
+        // Track who verified to prevent duplicate votes
+        verifiedBy: [{
+            userId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+                required: true
+            },
+            verifiedAt: {
+                type: Date,
+                default: Date.now
+            }
+        }]
     },
 
     // Metadata
@@ -451,7 +464,9 @@ accessibilityProfileSchema.methods.calculateAccessibilityScore = function () {
 
 // Method to increment verification count
 accessibilityProfileSchema.methods.addCommunityVerification = function (userId) {
-    this.verification.communityVerificationCount += 1;
+    // Push into verifiedBy array
+    this.verification.verifiedBy.push({ userId });
+    this.verification.communityVerificationCount = this.verification.verifiedBy.length;
     this.verification.lastCommunityVerification = new Date();
 
     // Upgrade to community verified after 5 verifications

@@ -301,6 +301,21 @@
 
                 <button type="button" onclick="createProfile()" style="margin-top: 10px;">Submit Profile</button>
             </form>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+
+            <!-- Step 3: Community Verification -->
+            <h2>Step 3: Community Verify</h2>
+            <p style="font-size:0.85rem; color:var(--text-light); margin-bottom:12px;">
+                Confirm the accessibility info is accurate. When 5 users verify, the location becomes
+                <strong>community verified</strong> and each verifier earns <strong>20 pts</strong>.
+            </p>
+            <div class="form-group">
+                <label>Profile ID (auto-filled after selecting)</label>
+                <input type="text" id="verifyProfileId" placeholder="Select a profile above first">
+            </div>
+            <button onclick="checkVerification()" class="secondary" style="margin-bottom:8px;">🔍 Check Status</button>
+            <button onclick="submitVerification()" style="background:#10b981;">✅ Verify This Location</button>
         </div>
 
         <!-- Main Content: Map & Results -->
@@ -317,6 +332,12 @@
                 <div class="result-card" id="profileDetails">
                     <!-- Profile details injected here -->
                 </div>
+            </div>
+
+            <!-- Verification Status Card -->
+            <div id="verificationDisplay" class="hidden" style="margin-top:20px;">
+                <h3>🛡️ Verification Status</h3>
+                <div class="result-card" id="verificationDetails"></div>
             </div>
 
             <h3 style="margin-top: 20px;">API Response Log</h3>
@@ -348,7 +369,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
-                    currentToken = data.data.token;
+                    currentToken = data.data.accessToken;
                     document.getElementById('authStatusText').textContent = `Logged in as ${data.data.user.firstName}`;
                     document.getElementById('authStatusText').classList.add('logged-in');
                     document.getElementById('loginForm').classList.add('hidden');
@@ -504,17 +525,25 @@
 
         function displayProfile(profile) {
             currentProfileId = profile._id;
+            // Auto-fill the verify input
+            document.getElementById('verifyProfileId').value = profile._id;
+
             document.getElementById('searchResultsDisplay').classList.add('hidden');
             document.getElementById('profileDisplay').classList.remove('hidden');
 
             const score = profile.scores?.overallAccessibility ? profile.scores.overallAccessibility.toFixed(1) : 'N/A';
+            const verifyCount = profile.verification?.communityVerificationCount || 0;
+            const verifyLevel = profile.verification?.level || 'unverified';
+            const levelBadgeColor = verifyLevel === 'community_verified' ? '#10b981' : verifyLevel === 'official_verified' ? '#8b5cf6' : '#6b7280';
 
             document.getElementById('profileDetails').innerHTML = `
             <h2>${profile.locationName}</h2>
             <span class="badge verified">Score: ${score}/10</span>
-            <span class="badge">Status: ${profile.verification.level}</span>
+            <span style="display:inline-block; padding:3px 10px; border-radius:999px; font-size:0.8rem; font-weight:600; background:${levelBadgeColor}20; color:${levelBadgeColor}; border:1px solid ${levelBadgeColor}40; margin-left:6px;">
+                ${verifyLevel.replace('_', ' ').toUpperCase()}
+            </span>
             <p><strong>Category:</strong> ${profile.category}</p>
-            
+
             <h4 style="margin-top:10px;">Entrance Info</h4>
             <ul>
                 <li>Ramp: ${profile.entrances[0]?.hasRamp ? 'Yes ✅' : 'No ❌'}</li>
@@ -525,9 +554,98 @@
             <ul>
                 <li>Accessible Spots: ${profile.parking?.hasAccessibleSpots ? 'Yes (' + profile.parking.numberOfSpots + ' spots) ✅' : 'No ❌'}</li>
             </ul>
+
+            <h4 style="margin-top:12px;">Community Verification</h4>
+            <div style="margin:8px 0;">
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
+                    <span>${verifyCount}/5 verifications</span>
+                    <span style="color:${levelBadgeColor};">${verifyLevel === 'community_verified' ? '🏆 Community Verified!' : verifyCount + ' more needed...'}</span>
+                </div>
+                <div style="background:#e5e7eb; border-radius:999px; height:8px; overflow:hidden;">
+                    <div style="background:${levelBadgeColor}; height:100%; width:${Math.min(100, (verifyCount/5)*100)}%; border-radius:999px; transition:width 0.4s ease;"></div>
+                </div>
+            </div>
+            <button onclick="checkVerification()" style="width:auto; padding:5px 12px; font-size:0.85rem; background:transparent; border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; margin-top:4px;">
+                🔍 Refresh Status
+            </button>
         `;
+
+            // Also refresh the verification panel
+            checkVerification();
         }
 
+        // --- STEP 3: VERIFY --- //
+        async function checkVerification() {
+            const id = document.getElementById('verifyProfileId').value || currentProfileId;
+            if (!id) return alert('No profile selected. Search and select a location first.');
+
+            try {
+                const res = await fetch(`${API_BASE}/accessibility/${id}/verification`);
+                const data = await res.json();
+                logResponse(data);
+
+                if (!res.ok) return;
+
+                const d = data.data;
+                const levelColor = d.verificationLevel === 'community_verified' ? '#10b981' : d.verificationLevel === 'official_verified' ? '#8b5cf6' : '#6b7280';
+                const percent = Math.min(100, (d.communityVerificationCount / 5) * 100);
+
+                const verifierRows = d.verifiedBy.length > 0
+                    ? d.verifiedBy.map(v => `<tr><td style="padding:3px 8px;">${v.name}</td><td style="padding:3px 8px; color:var(--text-light); font-size:0.8rem;">${new Date(v.verifiedAt).toLocaleDateString()}</td></tr>`).join('')
+                    : '<tr><td colspan="2" style="padding:4px 8px; color:var(--text-light);">No verifications yet</td></tr>';
+
+                document.getElementById('verificationDetails').innerHTML = `
+                    <h4 style="margin-bottom:10px;">📍 ${d.locationName}</h4>
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                        <span style="padding:4px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; background:${levelColor}20; color:${levelColor}; border:1px solid ${levelColor}40;">
+                            ${d.verificationLevel.replace(/_/g,' ').toUpperCase()}
+                        </span>
+                        <span style="font-size:0.85rem; color:var(--text-light);">${d.communityVerificationCount}/5 verified</span>
+                    </div>
+                    <div style="background:#e5e7eb; border-radius:999px; height:10px; overflow:hidden; margin-bottom:6px;">
+                        <div style="background:${levelColor}; height:100%; width:${percent}%; border-radius:999px; transition:width 0.5s ease;"></div>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-light); margin-bottom:12px;">
+                        ${d.remainingForCommunityVerification > 0 ? `${d.remainingForCommunityVerification} more verification${d.remainingForCommunityVerification > 1 ? 's' : ''} needed to reach Community Verified status` : '🏆 Community Verified!'}
+                    </p>
+                    <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                        <thead><tr style="border-bottom:1px solid var(--border);"><th style="text-align:left; padding:3px 8px;">Verified By</th><th style="text-align:left; padding:3px 8px;">Date</th></tr></thead>
+                        <tbody>${verifierRows}</tbody>
+                    </table>
+                `;
+
+                document.getElementById('verificationDisplay').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert('Failed to fetch verification status.');
+            }
+        }
+
+        async function submitVerification() {
+            const id = document.getElementById('verifyProfileId').value || currentProfileId;
+            if (!id) return alert('No profile selected. Search and select a location first.');
+            if (!currentToken) return alert('You must login first to verify!');
+
+            try {
+                const res = await fetch(`${API_BASE}/accessibility/${id}/verify`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok) {
+                    alert(data.message);
+                    // Refresh the verification panel
+                    await checkVerification();
+                } else {
+                    alert('❌ ' + (data.message || data.error));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Failed to submit verification.');
+            }
+        }
 
     </script>
 </body>
