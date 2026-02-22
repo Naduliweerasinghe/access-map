@@ -88,6 +88,40 @@ const swaggerDefinition = {
                     },
                 },
             },
+            CommunityPost: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '60d0fe4f5311236168a109cd' },
+                    author: { $ref: '#/components/schemas/User' },
+                    title: { type: 'string', example: 'Accessible Cafe Experience' },
+                    description: { type: 'string', example: 'I visited a cafe with ramps and...' },
+                    place: { type: 'string', example: '60d0fe4f5311236168a109cb' },
+                    images: { type: 'array', items: { type: 'string', example: 'https://...' } },
+                    likes: { type: 'array', items: { type: 'string' }, description: 'Array of user IDs who liked the post' },
+                    comments: { type: 'array', items: { $ref: '#/components/schemas/Comment' } },
+                    createdAt: { type: 'string', format: 'date-time' },
+                    updatedAt: { type: 'string', format: 'date-time' }
+                }
+            },
+            Comment: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '60d0fe4f5311236168a109ce' },
+                    user: { $ref: '#/components/schemas/User' },
+                    content: { type: 'string', example: 'Thanks for sharing!' },
+                    replies: { type: 'array', items: { $ref: '#/components/schemas/Reply' } },
+                    createdAt: { type: 'string', format: 'date-time' }
+                }
+            },
+            Reply: {
+                type: 'object',
+                properties: {
+                    id: { type: 'string', example: '60d0fe4f5311236168a109cf' },
+                    user: { $ref: '#/components/schemas/User' },
+                    content: { type: 'string', example: 'Glad to hear that!' },
+                    createdAt: { type: 'string', format: 'date-time' }
+                }
+            },
         },
     },
 };
