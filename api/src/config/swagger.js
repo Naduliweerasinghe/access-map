@@ -9,6 +9,11 @@ const swaggerDefinition = {
         version: '1.0.0',
         description: 'API documentation for the AccessMap system. A crowdsourced platform for rating and discovering accessibility features of public spaces. All endpoints belong to a versioned API structure (/api/v1/...) and rely on JWT for secured routes.',
     },
+    tags: [
+        { name: 'Accessibility', description: 'Create and manage accessibility profiles for locations' },
+        { name: 'Business', description: 'Business ownership claims and dashboard management' },
+        { name: 'Admin', description: 'Admin-only endpoints for reviewing and managing business claims' },
+    ],
     servers: [
         {
             url: `http://localhost:${PORT}`,

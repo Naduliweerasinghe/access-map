@@ -34,7 +34,7 @@ describe('POST /api/accessibility', () => {
         process.env.JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
         process.env.JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
-        const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map';
+        const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
         await mongoose.connect(uri);
     });
 
@@ -163,7 +163,7 @@ describe('POST /api/accessibility', () => {
                 }
             });
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(422); // Joi validation returns 422 Unprocessable Entity
         expect(response.body.success).toBe(false);
         expect(response.body).toHaveProperty('errors');
     });
