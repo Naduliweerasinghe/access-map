@@ -597,3 +597,106 @@ exports.reviewClaim = async (req, res) => {
         res.status(500).json({ success: false, message: 'Error reviewing claim', error: error.message });
     }
 };
+
+/**
+ * @route   POST /api/v1/accessibility/:id/verify
+ * @desc    Submit a community verification for an accessibility profile.
+ *          When 5 unique users verify, the profile becomes 'community_verified'
+ *          and each verifier earns 20 points.
+ * @access  Private
+ */
+exports.verifyProfile = async (req, res) => {
+    try {
+        const profile = await AccessibilityProfile.findById(req.params.id);
+        if (!profile) {
+            return res.status(404).json({ success: false, message: 'Profile not found' });
+        }
+
+        // Prevent the profile creator from self-verifying
+        if (profile.addedBy.toString() === req.user._id.toString()) {
+            return res.status(400).json({
+                success: false,
+                message: 'You cannot verify a profile you created'
+            });
+        }
+
+        // Prevent duplicate verifications from the same user
+        const alreadyVerified = profile.verification.verifiedBy.some(
+            v => v.userId.toString() === req.user._id.toString()
+        );
+        if (alreadyVerified) {
+            return res.status(400).json({
+                success: false,
+                message: 'You have already verified this profile'
+            });
+        }
+
+        // Record the verification
+        await profile.addCommunityVerification(req.user._id);
+
+        const newCount = profile.verification.communityVerificationCount;
+        const justReachedThreshold = newCount === 5;
+
+        // Award 20 points to every verifier when the 5th verification is cast
+        if (justReachedThreshold) {
+            const verifierIds = profile.verification.verifiedBy.map(v => v.userId);
+            await User.updateMany(
+                { _id: { $in: verifierIds } },
+                { $inc: { 'stats.points': 20 } }
+            );
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: justReachedThreshold
+                ? 'Verification recorded! This location is now community verified. You and all verifiers earned 20 points!'
+                : `Verification recorded (${newCount}/5 needed for community verified status)`,
+            data: {
+                verificationLevel: profile.verification.level,
+                communityVerificationCount: newCount,
+                isNowCommunityVerified: justReachedThreshold
+            }
+        });
+    } catch (error) {
+        console.error('Error verifying profile:', error);
+        res.status(500).json({ success: false, message: 'Error submitting verification', error: error.message });
+    }
+};
+
+/**
+ * @route   GET /api/v1/accessibility/:id/verification
+ * @desc    Get the verification status of an accessibility profile.
+ * @access  Public
+ */
+exports.getVerificationStatus = async (req, res) => {
+    try {
+        const profile = await AccessibilityProfile.findById(req.params.id)
+            .select('locationName verification')
+            .populate('verification.verifiedBy.userId', 'firstName lastName');
+
+        if (!profile) {
+            return res.status(404).json({ success: false, message: 'Profile not found' });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                locationName: profile.locationName,
+                verificationLevel: profile.verification.level,
+                communityVerificationCount: profile.verification.communityVerificationCount,
+                lastVerified: profile.verification.lastCommunityVerification,
+                verifiedBy: profile.verification.verifiedBy.map(v => ({
+                    name: v.userId
+                        ? `${v.userId.firstName} ${v.userId.lastName}`
+                        : 'Unknown User',
+                    verifiedAt: v.verifiedAt
+                })),
+                remainingForCommunityVerification:
+                    Math.max(0, 5 - profile.verification.communityVerificationCount)
+            }
+        });
+    } catch (error) {
+        console.error('Error getting verification status:', error);
+        res.status(500).json({ success: false, message: 'Error retrieving verification status', error: error.message });
+    }
+};
