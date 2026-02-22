@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const AppError = require('../utils/AppError');
 
 // Generates a JWT access token for a user
@@ -53,9 +54,31 @@ const verifyRefreshToken = (token) => {
   }
 };
 
+const emailVerificationToken = (user) => {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+
+  return {
+    token,
+    hash,
+  };
+};
+
+const passwordResetToken = (user) => {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+
+  return {
+    token,
+    hash,
+  };
+};
+
 module.exports = {
   generateAccessToken,
   generateRefreshToken,
   verifyAccessToken,
   verifyRefreshToken,
+  emailVerificationToken,
+  passwordResetToken,
 };

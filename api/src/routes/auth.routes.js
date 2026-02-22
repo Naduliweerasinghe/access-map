@@ -125,13 +125,66 @@ router.post(
 );
 
 /**
- * @route POST /api/auth/refresh-token
- * @desc Refresh access token using refresh token
- * @access Public (but requires valid refresh token cookie)
+ * @swagger
+ * /api/v1/auth/refresh-token:
+ *   post:
+ *     summary: Refresh access token
+ *     description: Uses a valid refresh token stored in an HTTP-only cookie to issue a new access token.
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: Access token refreshed successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       401:
+ *         description: Unauthorized (Invalid or missing refresh token)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       400:
+ *         description: Bad Request (Malformed request)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       500:
+ *         description: Internal Server Error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post(
   "/refresh-token", 
   authController.refreshToken
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/verify-email:
+ *   get:
+ *     summary: Verify a newly registered user's email address
+ *     description: The user clicks the link sent to their inbox which includes a token query parameter.
+ *     tags: [Authentication]
+ *     parameters:
+ *       - in: query
+ *         name: token
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Email verification token
+ *     responses:
+ *       200:
+ *         description: Email verified successfully.
+ *       400:
+ *         description: Invalid or expired token.
+ */
+router.get(
+  "/verify-email",
+  authController.verifyEmail
 );
 
 module.exports = router;
