@@ -37,6 +37,43 @@ const refreshToken = async (refreshToken) => {
   }
 };
 
+// verify an email address using the token that was sent to the user
+const verifyEmail = async (token) => {
+  if (!token) {
+    throw new AppError("Verification token is required", 400);
+  }
+
+  const hashed = crypto.createHash("sha256").update(token).digest("hex");
+  const user = await User.findOne({
+    emailVerificationToken: hashed,
+    emailVerificationExpires: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    throw new AppError("Invalid or expired verification token", 400);
+  }
+
+  user.isVerified = true;
+  user.emailVerificationToken = undefined;
+  user.emailVerificationExpires = undefined;
+  await user.save({ validateBeforeSave: false });
+
+  return { success: true };
+};
+
+// verify Google ID token by calling Google's tokeninfo endpoint
+const verifyGoogleIdToken = async (idToken) => {
+  try {
+    const response = await axios.get(
+      "https://oauth2.googleapis.com/tokeninfo",
+      { params: { id_token: idToken } }
+    );
+    return response.data; // contains email, email_verified, name, given_name, family_name, sub, etc.
+  } catch (err) {
+    throw new AppError("Invalid Google ID token", 401);
+  }
+};
+
 const register = async (userData) => {
   const { email, password, firstName, lastName } = userData;
 
@@ -97,44 +134,6 @@ const register = async (userData) => {
   };
 };
 
-
-// verify an email address using the token that was sent to the user
-const verifyEmail = async (token) => {
-  if (!token) {
-    throw new AppError("Verification token is required", 400);
-  }
-
-  const hashed = crypto.createHash("sha256").update(token).digest("hex");
-  const user = await User.findOne({
-    emailVerificationToken: hashed,
-    emailVerificationExpires: { $gt: Date.now() },
-  });
-
-  if (!user) {
-    throw new AppError("Invalid or expired verification token", 400);
-  }
-
-  user.isVerified = true;
-  user.emailVerificationToken = undefined;
-  user.emailVerificationExpires = undefined;
-  await user.save({ validateBeforeSave: false });
-
-  return { success: true };
-};
-
-// verify Google ID token by calling Google's tokeninfo endpoint
-const verifyGoogleIdToken = async (idToken) => {
-  try {
-    const response = await axios.get(
-      "https://oauth2.googleapis.com/tokeninfo",
-      { params: { id_token: idToken } }
-    );
-    return response.data; // contains email, email_verified, name, given_name, family_name, sub, etc.
-  } catch (err) {
-    throw new AppError("Invalid Google ID token", 401);
-  }
-};
-
 const login = async (email, password) => {
   if (!email || !password) {
     throw new AppError("Email and password are required", 400);
@@ -175,7 +174,7 @@ const login = async (email, password) => {
   };
 };
 
-// social/google sign-in workflow
+// Google sign-in/sign-up workflow
 const googleLogin = async (idToken) => {
   if (!idToken) {
     throw new AppError("Google ID token is required", 400);
@@ -232,12 +231,70 @@ const googleLogin = async (idToken) => {
   };
 };
 
+// begin forgot password flow by emailing a reset link
+const forgotPassword = async (email) => {
+  if (!email) {
+    throw new AppError("Email is required", 400);
+  }
+
+  const user = await User.findOne({ email });
+  if (!user) {
+    return { success: true };
+  }
+
+  // generate reset token and save hashed copy
+  const { token: resetToken, hash } = passwordResetToken();
+  user.passwordResetToken = hash;
+  user.passwordResetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+  await user.save({ validateBeforeSave: false });
+
+  const baseUrl = process.env.API_URL;
+  const resetURL = `${baseUrl}/auth/reset-password?token=${resetToken}`;
+
+  try {
+    await emailUtil.sendEmail({
+      to: user.email,
+      subject: "Password Reset Request",
+      html: require("../utils/templates/emailTemplates").resetPasswordTemplate(resetURL),
+    });
+  } catch (err) {
+    console.error("failed to send password reset email", err.message);
+  }
+
+  return { success: true };
+};
+
+// complete reset using token and new password
+const resetPassword = async (token, newPassword) => {
+  if (!token || !newPassword) {
+    throw new AppError("Token and new password are required", 400);
+  }
+
+  const hashed = crypto.createHash("sha256").update(token).digest("hex");
+  const user = await User.findOne({
+    passwordResetToken: hashed,
+    passwordResetExpires: { $gt: Date.now() },
+  }).select("+password");
+
+  if (!user) {
+    throw new AppError("Invalid or expired password reset token", 400);
+  }
+
+  user.password = newPassword;
+  user.passwordResetToken = undefined;
+  user.passwordResetExpires = undefined;
+  await user.save(); // pre-save hook will hash password
+
+  return { success: true };
+};
+
 module.exports = {
   refreshToken,
   register,
   login,
   verifyEmail,
   googleLogin,
-  // exported for unit/integration tests
   verifyGoogleIdToken,
+  forgotPassword,
+  resetPassword,
 };

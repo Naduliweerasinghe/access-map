@@ -172,6 +172,78 @@ router.post(
 
 /**
  * @swagger
+ * /api/v1/auth/forgot-password:
+ *   post:
+ *     summary: Request a password reset
+ *     description: Sends a password reset link to the user's email address if an account exists. The response is generic to avoid disclosing whether the email is registered.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: user@example.com
+ *     responses:
+ *       200:
+ *         description: Reset email sent (if account exists)
+ *       400:
+ *         description: Bad Request (Invalid parameters format)
+ *       500:
+ *         description: Internal Server Error
+ */
+router.post(
+  "/forgot-password",
+  validate(authValidator.forgotPasswordSchema),
+  authController.forgotPassword
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/reset-password:
+ *   post:
+ *     summary: Reset password using token
+ *     description: Accepts a valid reset token and new password to update the user's credentials.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - password
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 description: Password reset token received via email
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: "NewStrongP@ss123"
+ *     responses:
+ *       200:
+ *         description: Password has been reset
+ *       400:
+ *         description: Invalid or expired token / bad request
+ *       500:
+ *         description: Internal Server Error
+ */
+router.post(
+  "/reset-password",
+  validate(authValidator.resetPasswordSchema),
+  authController.resetPassword
+);
+
+/**
+ * @swagger
  * /api/v1/auth/refresh-token:
  *   post:
  *     summary: Refresh access token

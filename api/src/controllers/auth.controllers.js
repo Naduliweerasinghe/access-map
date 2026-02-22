@@ -85,6 +85,26 @@ const verifyEmail = async (req, res, next) => {
   }
 };
 
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    await authService.forgotPassword(email);
+    res.status(200).json({ success: true, message: "If an account with that email exists, a reset link has been sent." });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    await authService.resetPassword(token, password);
+    res.status(200).json({ success: true, message: "Password has been reset successfully" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const googleLogin = async (req, res, next) => {
   try {
     const { idToken } = req.body;
@@ -115,4 +135,6 @@ module.exports = {
   login,
   verifyEmail,
   googleLogin,
+  forgotPassword,
+  resetPassword,
 };
