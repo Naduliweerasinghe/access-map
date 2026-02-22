@@ -126,6 +126,52 @@ router.post(
 
 /**
  * @swagger
+ * /api/v1/auth/google-login:
+ *   post:
+ *     summary: Sign in with Google
+ *     description: Accepts a Google ID token from client and returns application JWTs. A user record will be created if one does not already exist.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - idToken
+ *             properties:
+ *               idToken:
+ *                 type: string
+ *                 description: Google ID token obtained by client-side Google Sign-In
+ *                 example: "eyJhbGciOiJSUzI1NiIsImtpZCI6Ij..."
+ *     responses:
+ *       200:
+ *         description: Google authentication successful.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       400:
+ *         description: Bad Request (missing or invalid token)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Unauthorized (invalid token)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  "/google-login",
+  validate(authValidator.googleLoginSchema),
+  authController.googleLogin
+);
+
+/**
+ * @swagger
  * /api/v1/auth/refresh-token:
  *   post:
  *     summary: Refresh access token

@@ -10,6 +10,7 @@ const AppError = require("../utils/AppError");
 const emailUtil = require("../utils/email");
 const { verifyEmailTemplate } = require("../utils/templates/emailTemplates");
 const crypto = require("crypto");
+const axios = require("axios");
 
 const refreshToken = async (refreshToken) => {
   if (!refreshToken) {
@@ -80,6 +81,8 @@ const register = async (userData) => {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
+  console.log(`New user registered: ${user.email} (ID: ${user._id})`);
+
   return {
     user: {
       id: user._id,
@@ -119,6 +122,19 @@ const verifyEmail = async (token) => {
   return { success: true };
 };
 
+// verify Google ID token by calling Google's tokeninfo endpoint
+const verifyGoogleIdToken = async (idToken) => {
+  try {
+    const response = await axios.get(
+      "https://oauth2.googleapis.com/tokeninfo",
+      { params: { id_token: idToken } }
+    );
+    return response.data; // contains email, email_verified, name, given_name, family_name, sub, etc.
+  } catch (err) {
+    throw new AppError("Invalid Google ID token", 401);
+  }
+};
+
 const login = async (email, password) => {
   if (!email || !password) {
     throw new AppError("Email and password are required", 400);
@@ -144,6 +160,65 @@ const login = async (email, password) => {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
+  console.log(`User logged in: ${user.email} (ID: ${user._id})`);
+
+  return {
+    user: {
+      id: user._id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+    },
+    accessToken,
+    refreshToken,
+  };
+};
+
+// social/google sign-in workflow
+const googleLogin = async (idToken) => {
+  if (!idToken) {
+    throw new AppError("Google ID token is required", 400);
+  }
+
+  const payload = await verifyGoogleIdToken(idToken);
+
+  //Email Verification Check
+  if (!payload.email || (payload.email_verified !== 'true' && payload.email_verified !== true)) {
+    throw new AppError("Google account email not verified", 400);
+  }
+
+  // Find by Google ID first, then fallback to email
+  let user = await User.findOne({ 
+    $or: [{ googleId: payload.sub }, { email: payload.email }] 
+  });
+
+  if (!user) {
+    // New User Creation
+    user = await User.create({
+      email: payload.email,
+      googleId: payload.sub, // Store the unique Google ID
+      firstName: payload.given_name || payload.name || '',
+      lastName: payload.family_name || '',
+      isVerified: true, // Google users are pre-verified
+      authProvider: 'google'
+    });
+    console.log(`New user registered via Google: ${user.email} (ID: ${user._id})`);
+  } else {
+    // Existing User: Update fields if necessary
+    if (!user.googleId) user.googleId = payload.sub;
+    if (!user.isVerified) user.isVerified = true; // Google just verified them
+    if (!user.authProvider) user.authProvider = 'google';
+    console.log(`Existing user logged in via Google: ${user.email} (ID: ${user._id})`);
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  // Generate tokens
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
   return {
     user: {
       id: user._id,
@@ -162,4 +237,7 @@ module.exports = {
   register,
   login,
   verifyEmail,
+  googleLogin,
+  // exported for unit/integration tests
+  verifyGoogleIdToken,
 };

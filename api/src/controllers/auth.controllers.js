@@ -85,9 +85,34 @@ const verifyEmail = async (req, res, next) => {
   }
 };
 
+const googleLogin = async (req, res, next) => {
+  try {
+    const { idToken } = req.body;
+    const { user, accessToken, refreshToken } = await authService.googleLogin(idToken);
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user,
+        accessToken,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   refreshToken,
   register,
   login,
   verifyEmail,
+  googleLogin,
 };

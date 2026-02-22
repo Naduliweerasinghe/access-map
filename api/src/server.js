@@ -34,6 +34,13 @@ app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, message: 'Server is running', data: { status: 'OK', timestamp: new Date().toLocaleString() } });
 });
 
+// Configuration route (exposes non‑sensitive client IDs etc.)
+app.get('/api/v1/config', (req, res) => {
+  res.json({
+    googleClientId: process.env.OAUTH_GOOGLE_CLIENT_ID || ''
+  });
+});
+
 // Centralized error handler
 app.use(errorHandler);
 
