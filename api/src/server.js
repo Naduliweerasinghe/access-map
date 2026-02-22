@@ -29,6 +29,10 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/accessibility', accessibilityRoutes);
 
+// community feature routes
+const communityRoutes = require('./routes/community.routes');
+app.use('/api/v1/community', communityRoutes);
+
 // Health check
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, message: 'Server is running', data: { status: 'OK', timestamp: new Date().toLocaleString() } });

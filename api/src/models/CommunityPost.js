@@ -41,7 +41,7 @@ const communityPostSchema = new mongoose.Schema(
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      // author may be undefined for anonymous posts
     },
     title: {
       type: String,
