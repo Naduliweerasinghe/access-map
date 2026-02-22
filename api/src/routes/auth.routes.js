@@ -282,6 +282,24 @@ router.post(
 
 /**
  * @swagger
+ * /api/v1/auth/logout:
+ *   post:
+ *     summary: Logout the current user
+ *     description: Clears the HTTP-only refresh token cookie. Clients should also discard any access token they hold.
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: Successfully logged out.
+ *       500:
+ *         description: Internal Server Error
+ */
+router.post(
+  "/logout",
+  authController.logout
+);
+
+/**
+ * @swagger
  * /api/v1/auth/verify-email:
  *   get:
  *     summary: Verify a newly registered user's email address
