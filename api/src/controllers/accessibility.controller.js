@@ -15,6 +15,7 @@ const handle = (fn) => async (req, res) => {
     try {
         await fn(req, res);
     } catch (err) {
+        console.error('DEBUG-500-ERROR-IN-CONTROLLER:', err);
         const status = err instanceof AppError ? err.statusCode : 500;
         const message = err instanceof AppError ? err.message : 'Internal server error';
         // Attach extra data (e.g. existingProfile) when the service provides it
