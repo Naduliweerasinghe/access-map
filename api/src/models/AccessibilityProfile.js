@@ -325,6 +325,15 @@ const accessibilityProfileSchema = new mongoose.Schema({
         }
     },
 
+    // Denormalized cache for the Live Community Review Stars
+    communityRatings: {
+        overall: { average: { type: Number, default: 0 }, count: { type: Number, default: 0 } },
+        wheelchair: { average: { type: Number, default: 0 }, count: { type: Number, default: 0 } },
+        visual: { average: { type: Number, default: 0 }, count: { type: Number, default: 0 } },
+        hearing: { average: { type: Number, default: 0 }, count: { type: Number, default: 0 } },
+        cognitive: { average: { type: Number, default: 0 }, count: { type: Number, default: 0 } }
+    },
+
     // Verification Status
     verification: {
         level: {
@@ -388,7 +397,9 @@ const accessibilityProfileSchema = new mongoose.Schema({
     }
 
 }, {
-    timestamps: true
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
 });
 
 // Indexes for performance
@@ -477,5 +488,13 @@ accessibilityProfileSchema.methods.addCommunityVerification = function (userId) 
 
     return this.save();
 };
+
+// Configure Mongoose Virtual for reverse-population resolving the reviews Container
+accessibilityProfileSchema.virtual('reviewData', {
+    ref: 'LocationReview',       // The model to use
+    localField: '_id',           // Find model where `localField` 
+    foreignField: 'detailedProfileId', // is equal to `foreignField`
+    justOne: true                // Resolves to an object instead of array since there's exactly 1 container
+});
 
 module.exports = mongoose.model('AccessibilityProfile', accessibilityProfileSchema);

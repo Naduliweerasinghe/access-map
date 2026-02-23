@@ -7,6 +7,8 @@ const { connectDB } = require('./config/db');
 
 const authRoutes = require('./routes/auth.routes');
 const accessibilityRoutes = require('./routes/accessibility.routes');
+const reviewRoutes = require('./routes/review.routes');
+const locationRoutes = require('./routes/location.routes');
 
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
@@ -28,6 +30,8 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/accessibility', accessibilityRoutes);
+app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/locations', locationRoutes);
 
 // Health check
 app.get('/api/v1/health', (req, res) => {
