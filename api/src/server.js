@@ -4,11 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const errorHandler = require('./middleware/errorHandler');
 const { connectDB } = require('./config/db');
-
-const authRoutes = require('./routes/auth.routes');
-const accessibilityRoutes = require('./routes/accessibility.routes');
-const reviewRoutes = require('./routes/review.routes');
-const locationRoutes = require('./routes/location.routes');
+const routes = require('./routes');
 
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
@@ -28,14 +24,7 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
 }));
 
 // Routes
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/accessibility', accessibilityRoutes);
-app.use('/api/v1/reviews', reviewRoutes);
-app.use('/api/v1/locations', locationRoutes);
-
-// community feature routes
-const communityRoutes = require('./routes/community.routes');
-app.use('/api/v1/community', communityRoutes);
+app.use('/api/v1', routes);
 
 // Health check
 app.get('/api/v1/health', (req, res) => {
