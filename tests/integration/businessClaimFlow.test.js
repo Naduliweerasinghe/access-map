@@ -47,7 +47,8 @@ describe('Business Claim & Administration Flow', () => {
             password: 'Password123!',
             firstName: 'Super',
             lastName: 'Admin',
-            role: 'admin' // CRITICAL: Set to admin
+            role: 'admin', // CRITICAL: Set to admin
+            isVerified: true
         });
 
         testOwnerUser = await User.create({
@@ -55,7 +56,8 @@ describe('Business Claim & Administration Flow', () => {
             password: 'Password123!',
             firstName: 'Business',
             lastName: 'Owner',
-            role: 'user'
+            role: 'user',
+            isVerified: true
         });
 
         adminToken = generateAccessToken(testAdmin);
