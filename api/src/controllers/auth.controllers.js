@@ -105,6 +105,17 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
+// allow authenticated user to update their own password
+const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    await authService.changePassword(req.user._id, currentPassword, newPassword);
+    res.status(200).json({ success: true, message: "Password updated successfully" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const googleLogin = async (req, res, next) => {
   try {
     const { idToken } = req.body;
@@ -151,5 +162,6 @@ module.exports = {
   googleLogin,
   forgotPassword,
   resetPassword,
+  changePassword,
   logout,
 };

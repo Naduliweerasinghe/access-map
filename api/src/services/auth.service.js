@@ -288,6 +288,31 @@ const resetPassword = async (token, newPassword) => {
   return { success: true };
 };
 
+// change password for authenticated user
+const changePassword = async (userId, currentPassword, newPassword) => {
+  if (!userId || !currentPassword || !newPassword) {
+    throw new AppError("All parameters are required", 400);
+  }
+
+  const user = await User.findById(userId).select("+password");
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+
+  const isMatch = await user.matchPassword(currentPassword);
+  if (!isMatch) {
+    throw new AppError("Current password is incorrect", 401);
+  }
+
+  if (currentPassword === newPassword) {
+    throw new AppError("New password cannot be the same as the old one", 400);
+  }
+
+  user.password = newPassword;
+  await user.save(); // pre-save hook hashes
+  return { success: true };
+};
+
 module.exports = {
   refreshToken,
   register,
@@ -297,4 +322,5 @@ module.exports = {
   verifyGoogleIdToken,
   forgotPassword,
   resetPassword,
+  changePassword,
 };

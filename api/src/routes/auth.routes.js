@@ -2,6 +2,7 @@ const express = require("express");
 const authController = require("../controllers/auth.controllers");
 const validate = require("../middleware/validate");
 const authValidator = require("../validator/authValidator");
+const { protect } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -168,6 +169,49 @@ router.post(
   "/google-login",
   validate(authValidator.googleLoginSchema),
   authController.googleLogin
+);
+
+// change password for logged-in users
+/**
+ * @swagger
+ * /api/v1/auth/change-password:
+ *   post:
+ *     summary: Change password (authenticated)
+ *     description: Allows a logged-in user to change their password by providing the current password and a new password.
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 format: password
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *     responses:
+ *       200:
+ *         description: Password updated successfully
+ *       400:
+ *         description: Bad Request
+ *       401:
+ *         description: Unauthorized (wrong current password or missing token)
+ *       500:
+ *         description: Internal Server Error
+ */
+router.post(
+  "/change-password",
+  protect,
+  validate(authValidator.changePasswordSchema),
+  authController.changePassword
 );
 
 /**
