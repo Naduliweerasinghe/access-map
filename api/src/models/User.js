@@ -71,6 +71,18 @@ const userSchema = new mongoose.Schema({
     type: Date,
     select: false,
   },
+  isEnable2FA: {
+    type: Boolean,
+    default: false,
+  },
+  secrets2FA: {
+    type: String,
+    default: null,
+  },
+  is2faVerified: {
+    type: Boolean,
+    default: false,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

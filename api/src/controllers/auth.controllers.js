@@ -51,7 +51,20 @@ const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    const { user, accessToken, refreshToken } = await authService.login(email, password);
+    const result = await authService.login(email, password);
+
+    // result may contain flags for 2FA flow
+    const requires2faFlow =
+      result.requireSetup ||
+      result.require2fa ||
+      (result.data && (result.data.requireSetup || result.data.require2fa));
+
+    if (requires2faFlow) {
+      // swagger documentation for these custom objects is declared in routes
+      return res.status(200).json(result);
+    }
+
+    const { user, accessToken, refreshToken } = result;
 
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
@@ -140,6 +153,46 @@ const googleLogin = async (req, res, next) => {
   }
 };
 
+// Two factor authentication helpers ---------------------------------------------------
+
+const enableTwoFA = async (req, res, next) => {
+  try {
+    const { qr_code, secret } = await authService.enableTwoFA(req.user._id);
+    return res.status(200).json({
+      status: "success",
+      message: "2FA setup initiated. Please scan QR code and verify with a token.",
+      data: { qr_code, secret },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const verifyTwoFA = async (req, res, next) => {
+  try {
+    const { userId, token, fromSettings } = req.body;
+    const result = await authService.verifyTwoFA(userId, token, !!fromSettings);
+
+    // result may contain access/refresh tokens or message
+    return res.status(200).json(result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const disableTwoFA = async (req, res, next) => {
+  try {
+    const { password } = req.body;
+    await authService.disableTwoFA(req.user._id, password);
+    return res.status(200).json({
+      status: "success",
+      message: "2FA disabled successfully",
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 // logout user by clearing refresh token cookie
 const logout = async (req, res, next) => {
   try {
@@ -164,4 +217,7 @@ module.exports = {
   resetPassword,
   changePassword,
   logout,
+  enableTwoFA,
+  verifyTwoFA,
+  disableTwoFA,
 };
