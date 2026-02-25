@@ -22,7 +22,7 @@ async function createPost(userId, { title, description, place, images }) {
 }
 
 async function getFeed() {
-  const posts = await CommunityPost.find()
+  const posts = await CommunityPost.find({ isDeleted: false })
     .sort({ createdAt: -1 })
     .populate('author', 'firstName lastName profile.profilePicture')
     .lean();
@@ -30,7 +30,7 @@ async function getFeed() {
 }
 
 async function getMyPosts(userId) {
-  const posts = await CommunityPost.find({ author: userId }).sort({ createdAt: -1 });
+  const posts = await CommunityPost.find({ author: userId, isDeleted: false }).sort({ createdAt: -1 });
   return posts;
 }
 
@@ -75,7 +75,7 @@ async function deletePost(user, id) {
     throw new AppError('Not authorized to delete this post', 403);
   }
 
-  await post.remove();
+  await post.softDelete();
   return;
 }
 
