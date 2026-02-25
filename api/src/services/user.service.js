@@ -1,5 +1,11 @@
 const User = require("../models/User");
 const AppError = require('../utils/AppError');
+const {
+  uploadFile,
+  downloadFile,
+  deleteFile,
+  getFileMetadata,
+} = require("../config/gridfs");
 
 // Fetch a single user by id and return sanitized object
 const getUser = async (id) => {
@@ -31,7 +37,97 @@ const getAllUsers = async (page = 1, limit = 10) => {
   return users;
 };
 
+// Upload user avatar
+const uploadAvatar = async (userId, file) => {
+  try {
+    const user = await User.findById(userId);
+    if (!user) {
+      throw new AppError("User not found");
+    }
+
+    // Delete old avatar if exists
+    if (user.profile.avatarFileId) {
+      try {
+        await deleteFile(user.profile.avatarFileId);
+      } catch (error) {
+        console.error("Error deleting old avatar:", error);
+      }
+    }
+
+    // Upload new avatar to GridFS
+    const result = await uploadFile(
+      `avatar-${userId}-${Date.now()}.${file.mimetype.split("/")[1]}`,
+      file.buffer,
+      {
+        contentType: file.mimetype,
+        userId: userId.toString(),
+        uploadedAt: new Date(),
+      }
+    );
+
+    // Update user with new avatar info
+    user.profile.avatarFileId = result.fileId;
+    user.profile.avatar = `${process.env.API_URL}/users/avatar/${result.fileId}`;
+    await user.save();
+    console.log("User updated with avatar info");
+
+    // Return full user object for frontend
+    return {
+      avatar: user.profile.avatar,
+      avatarFileId: user.profile.avatarFileId
+    };
+  } catch (error) {
+    console.error("Failed to upload avatar:", error);
+    throw new AppError("Failed to upload avatar", 500, { original: error });
+  }
+};
+
+// Delete user avatar
+const deleteAvatar = async (userId) => {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError("User not found");
+  }
+
+  if (!user.profile.avatarFileId) {
+    throw new AppError("No avatar to delete");
+  }
+
+  // Delete from GridFS
+  await deleteFile(user.profile.avatarFileId);
+
+  // Update user
+  user.profile.avatarFileId = null;
+  user.profile.avatar = null;
+  await user.save();
+
+  return { success: true };
+};
+
+// Get avatar file stream
+const getAvatar = async (fileId) => {
+  const metadata = await getFileMetadata(fileId);
+  if (!metadata) {
+    throw new AppError("Avatar not found");
+  }
+
+  const fileObj = await downloadFile(fileId);
+  if (!fileObj || !fileObj.stream) {
+    throw new AppError('Avatar not found');
+  }
+
+  return {
+    fileId: fileObj.stream,
+    metadata: metadata,
+    filename: fileObj.filename,
+    mimeType: fileObj.mimeType,
+  };
+};
+
 module.exports = {
   getUser,
   getAllUsers,
+  uploadAvatar,
+  deleteAvatar,
+  getAvatar,
 };

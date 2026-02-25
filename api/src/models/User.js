@@ -97,7 +97,11 @@ const userSchema = new mongoose.Schema({
     }
   },
   profile: {
-    profilePicture: String
+    avatar: String,
+    avatarFileId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "uploads.files",
+    },
   }
 },
   {
