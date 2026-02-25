@@ -1,6 +1,7 @@
 const express = require('express');
 const userController = require('../controllers/user.controller');
 const { protect, isAdmin } = require('../middleware/auth');
+const upload = require('../config/multer');
 
 const router = express.Router();
 
@@ -86,6 +87,118 @@ router.get(
   '/:id', 
   protect, 
   userController.getUser
+);
+
+/**
+ * @swagger
+ * /api/v1/users/me/avatar:
+ *   post:
+ *     summary: Upload or update authenticated user avatar
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     consumes:
+ *       - multipart/form-data
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *             required:
+ *               - avatar
+ *     responses:
+ *       200:
+ *         description: Avatar uploaded successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       400:
+ *         description: Bad request (e.g. missing file)
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+router.post(
+  "/me/avatar", 
+  protect, 
+  (req, res, next) => {
+  upload.single("avatar")(req, res, (err) => {
+    if (err) {
+      console.error("Multer error:", err);
+      return next(err);
+    }
+    console.log("Multer processed file successfully");
+    next();
+  });
+  }, 
+  userController.uploadAvatar
+);
+
+/**
+ * @swagger
+ * /api/v1/users/me/avatar:
+ *   delete:
+ *     summary: Remove authenticated user avatar
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Avatar deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: No avatar to delete or user not found
+ *       500:
+ *         description: Server error
+ */
+router.delete(
+  "/me/avatar", 
+  protect, 
+  userController.deleteAvatar
+);
+
+/**
+ * @swagger
+ * /api/v1/users/avatar/{fileId}:
+ *   get:
+ *     summary: Retrieve a user avatar image by GridFS file ID
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: fileId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: GridFS file identifier for the avatar
+ *     responses:
+ *       200:
+ *         description: Image file stream
+ *         content:
+ *           image/jpeg:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *           image/png:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       404:
+ *         description: Avatar not found
+ */
+router.get(
+  "/avatar/:fileId", 
+  userController.getAvatar
 );
 
 module.exports = router;
