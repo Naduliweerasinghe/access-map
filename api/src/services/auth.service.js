@@ -12,6 +12,11 @@ const { verifyEmailTemplate } = require("../utils/templates/emailTemplates");
 const crypto = require("crypto");
 const axios = require("axios");
 
+// two-factor dependencies
+const OTPAuth = require("otpauth");
+const QRCode = require("qrcode");
+const { encode } = require("hi-base32");
+
 const refreshToken = async (refreshToken) => {
   if (!refreshToken) {
     throw new AppError("Refresh token is required", 400);
@@ -153,6 +158,58 @@ const login = async (email, password) => {
     throw new AppError("Please verify your email to login", 403);
   }
 
+  // update last login timestamp regardless of 2FA state
+  user.lastLoginAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  // handle 2FA
+  if (user.isEnable2FA) {
+    // first-time setup: flag is true but secret missing
+    if (!user.secrets2FA) {
+      // generate secret and save
+      const buffer = crypto.randomBytes(15);
+      const base32_secret = encode(buffer).replace(/=/g, "").substring(0, 24);
+      await User.findByIdAndUpdate(user._id, { secrets2FA: base32_secret });
+
+      const totp = new OTPAuth.TOTP({
+        issuer: process.env.APP_NAME || "access-map",
+        label: user.email,
+        algorithm: "SHA1",
+        digits: 6,
+        secret: base32_secret,
+      });
+
+      const otpauth_url = totp.toString();
+      let qrCodeData;
+      try {
+        qrCodeData = await QRCode.toDataURL(otpauth_url);
+      } catch (err) {
+        throw new AppError("Error generating QR code", 500);
+      }
+
+      return {
+        status: "success",
+        message: "2FA setup required",
+        data: {
+          userId: user._id,
+          requireSetup: true,
+          qr_code: qrCodeData,
+          secret: base32_secret,
+        },
+      };
+    }
+
+    // secret already exists; require user to verify token
+    return {
+      status: "success",
+      message: "Password verified, 2FA required",
+      data: {
+        userId: user._id,
+        require2fa: true,
+      },
+    };
+  }
+
   user.lastLoginAt = new Date();
   await user.save({ validateBeforeSave: false });
 
@@ -288,6 +345,107 @@ const resetPassword = async (token, newPassword) => {
   return { success: true };
 };
 
+// two-factor authentication helpers
+const enableTwoFA = async (userId) => {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+
+  // generate new secret and store (not enabling yet)
+  const buffer = crypto.randomBytes(15);
+  const base32_secret = encode(buffer).replace(/=/g, "").substring(0, 24);
+  await User.findByIdAndUpdate(userId, { secrets2FA: base32_secret, is2faVerified: false });
+
+  const totp = new OTPAuth.TOTP({
+    issuer: process.env.APP_NAME || "access-map",
+    label: user.email,
+    algorithm: "SHA1",
+    digits: 6,
+    secret: base32_secret,
+  });
+
+  const otpauth_url = totp.toString();
+  let qrCodeData;
+  try {
+    qrCodeData = await QRCode.toDataURL(otpauth_url);
+  } catch (err) {
+    throw new AppError("Error generating QR code", 500);
+  }
+
+  return { qr_code: qrCodeData, secret: base32_secret };
+};
+
+const verifyTwoFA = async (userId, token, fromSettings = false) => {
+  if (!userId || !token) {
+    throw new AppError("User ID and token are required", 400);
+  }
+
+  const user = await User.findById(userId);
+  if (!user || !user.secrets2FA) {
+    throw new AppError("2FA not set up for this user", 400);
+  }
+
+  const totp = new OTPAuth.TOTP({
+    issuer: process.env.APP_NAME || "access-map",
+    label: user.email,
+    algorithm: "SHA1",
+    digits: 6,
+    secret: user.secrets2FA,
+  });
+
+  const isValid = totp.validate({ token, window: 1 });
+  if (isValid === null) {
+    throw new AppError("Invalid or expired 2FA token", 401);
+  }
+
+  if (fromSettings) {
+    // finalize setup
+    await User.findByIdAndUpdate(userId, { isEnable2FA: true, is2faVerified: true });
+    return { status: "success", message: "2FA enabled and verified successfully" };
+  }
+
+  // login verification
+  await User.findByIdAndUpdate(userId, { is2faVerified: true });
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
+  return {
+    status: "success",
+    message: "2FA verified successfully",
+    data: {
+      token: accessToken,
+      refreshToken,
+      user: {
+        id: user._id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+      },
+    },
+  };
+};
+
+const disableTwoFA = async (userId, password) => {
+  if (!userId || !password) {
+    throw new AppError("User ID and password are required", 400);
+  }
+  const user = await User.findById(userId).select("+password");
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+  const isMatch = await user.matchPassword(password);
+  if (!isMatch) {
+    throw new AppError("Invalid password", 401);
+  }
+  user.isEnable2FA = false;
+  user.secrets2FA = null;
+  user.is2faVerified = false;
+  await user.save({ validateBeforeSave: false });
+  return { status: "success" };
+};
+
 // change password for authenticated user
 const changePassword = async (userId, currentPassword, newPassword) => {
   if (!userId || !currentPassword || !newPassword) {
@@ -323,4 +481,7 @@ module.exports = {
   forgotPassword,
   resetPassword,
   changePassword,
+  enableTwoFA,
+  verifyTwoFA,
+  disableTwoFA,
 };

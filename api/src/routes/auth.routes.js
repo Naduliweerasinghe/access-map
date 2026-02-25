@@ -367,4 +367,110 @@ router.get(
   authController.verifyEmail
 );
 
+// --- Two factor authentication endpoints ------------------------------------------------
+
+/**
+ * @swagger
+ * /api/v1/auth/2fa/enable:
+ *   post:
+ *     summary: Initiate two-factor authentication setup
+ *     description: Generates a secret and QR code for the authenticated user. The user must scan the code
+ *       with an authenticator app and then verify using the token endpoint to complete activation.
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Setup data returned (qr_code and secret)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     qr_code:
+ *                       type: string
+ *                     secret:
+ *                       type: string
+ */
+router.post(
+  "/2fa/enable",
+  protect,
+  validate(authValidator.enable2FASchema),
+  authController.enableTwoFA
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/2fa/verify:
+ *   post:
+ *     summary: Verify two-factor authentication token
+ *     description: Accepts a 6‑digit code from the authenticator app and either finalises setup or
+ *       completes login depending on the payload.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *               - token
+ *             properties:
+ *               userId:
+ *                 type: string
+ *               token:
+ *                 type: string
+ *               fromSettings:
+ *                 type: boolean
+ *                 description: true when verifying during setup
+ *     responses:
+ *       200:
+ *         description: Verification successful
+ */
+router.post(
+  "/2fa/verify",
+  validate(authValidator.verify2FASchema),
+  authController.verifyTwoFA
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/2fa/disable:
+ *   post:
+ *     summary: Disable two-factor authentication
+ *     description: User must supply current password to turn off 2FA.
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - password
+ *             properties:
+ *               password:
+ *                 type: string
+ *                 format: password
+ *     responses:
+ *       200:
+ *         description: 2FA disabled
+ */
+router.post(
+  "/2fa/disable",
+  protect,
+  validate(authValidator.disable2FASchema),
+  authController.disableTwoFA
+);
+
 module.exports = router;
