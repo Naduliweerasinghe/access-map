@@ -69,11 +69,28 @@ const communityPostSchema = new mongoose.Schema(
       }
     ],
 
-    comments: [commentSchema]
+    comments: [commentSchema],
+
+    isDeleted: {
+      type: Boolean,
+      default: false
+    },
+
+    deletedAt: {
+      type: Date
+    },
+
   },
   {
     timestamps: true // createdAt + updatedAt
   }
 );
+
+// soft delete
+communityPostSchema.methods.softDelete = function () {
+  this.isDeleted = true;
+  this.deletedAt = new Date();
+  return this.save();
+};
 
 module.exports = mongoose.model('CommunityPost', communityPostSchema);
