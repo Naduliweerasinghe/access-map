@@ -21,30 +21,30 @@ describe('Map Discovery Flow Integration Tests', () => {
         const dotenv = require('../../api/node_modules/dotenv');
         dotenv.config({ path: '../../api/.env' });
 
-        // Prefer TEST_MONGO_URI, then adapt MONGO_URI from .env, fallback to localhost
         let uri = process.env.TEST_MONGO_URI;
-
-        if (!uri) {
+        if (!uri && process.env.MONGO_URI) {
             const baseUri = process.env.MONGO_URI;
-            if (baseUri) {
-                // regex to swap db name before the '?' or at the end
-                if (baseUri.includes('?')) {
-                    uri = baseUri.replace(/\/[^/?]+\?/, '/access-map-test?');
-                } else {
-                    uri = baseUri.replace(/\/$/, '') + '/access-map-test';
-                }
+            const parts = baseUri.split('/');
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('?')) {
+                const subParts = lastPart.split('?');
+                subParts[0] = subParts[0] + '-test';
+                parts[parts.length - 1] = subParts.join('?');
             } else {
-                uri = 'mongodb://localhost:27017/access-map-test';
+                parts[parts.length - 1] = lastPart + '-test';
             }
+            uri = parts.join('/');
+        }
+        if (!uri) {
+            uri = 'mongodb://127.0.0.1:27017/access-map-test';
         }
 
-        if (mongoose.connection.readyState === 0) {
-            await mongoose.connect(uri);
-        }
+        await mongoose.connect(uri);
 
         // Ensure indexes are created, especially 2dsphere for geo-queries
         await LocationReview.ensureIndexes();
     });
+
 
     beforeEach(async () => {
         await User.deleteMany({});
