@@ -271,8 +271,56 @@
 
             <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
 
-            <!-- Step 2: Post Review -->
-            <h2>Step 2: Post Review</h2>
+            <!-- Step 2: Map Discovery -->
+            <h2>Step 2: Map Discovery (API Tests)</h2>
+            <div style="background: var(--secondary); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">Find Nearby</h3>
+                <p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 10px;">Automatically uses your browser's
+                    current location to search for nearby spots within 5km.</p>
+                <div id="locationStatus" style="font-size: 0.85rem; margin-bottom: 10px; color: var(--text);"></div>
+
+                <div id="manualLocationFallback" class="hidden"
+                    style="margin-bottom: 10px; padding: 10px; background: rgba(0,0,0,0.05); border-radius: 6px;">
+                    <p style="font-size: 0.8rem; margin-bottom: 5px;">Geolocation failed. Enter coordinates manually:
+                    </p>
+                    <div class="row-group">
+                        <div class="form-group">
+                            <label>Lat</label>
+                            <input type="text" id="discLat" placeholder="6.9147">
+                        </div>
+                        <div class="form-group">
+                            <label>Lng</label>
+                            <input type="text" id="discLng" placeholder="79.9733">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="testNearby()"
+                    style="background-color: var(--success); margin-bottom: 15px;">Search Nearby Me</button>
+
+
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">By Category</h3>
+                <div class="form-group">
+                    <label>Category Name</label>
+                    <input type="text" id="discCat" placeholder="Restaurant">
+                </div>
+                <button type="button" onclick="testCategory()"
+                    style="background-color: var(--success); margin-bottom: 15px;">Search Category</button>
+
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">By ID</h3>
+                <div class="form-group">
+                    <label>Mongo or OSM ID</label>
+                    <input type="text" id="discId" placeholder="e.g. 64abc...">
+                </div>
+                <button type="button" onclick="testById()" style="background-color: var(--success);">Get Location by
+                    ID</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+
+            <!-- Step 3: Post Review -->
+            <h2>Step 3: Post Review</h2>
+
             <form id="createReviewForm">
                 <div class="form-group">
                     <label>Selected Location (OSM ID)</label>
@@ -360,7 +408,7 @@
 
             <div id="manageReviewSection" class="hidden">
                 <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
-                <h2>Step 3: Manage Review</h2>
+                <h2>Step 4: Manage Review</h2>
                 <div class="form-group">
                     <label>Your Review ID</label>
                     <input type="text" id="activeReviewId" readonly
@@ -489,6 +537,89 @@
                 document.getElementById('reviewDisplay').classList.add('hidden');
             } catch (err) {
                 console.error(err);
+            }
+        }
+
+        // --- STEP 2: MAP DISCOVERY API TESTS --- //
+        async function testNearby() {
+            const statusTarget = document.getElementById('locationStatus');
+            const manualFallback = document.getElementById('manualLocationFallback');
+            const manualLat = document.getElementById('discLat').value;
+            const manualLng = document.getElementById('discLng').value;
+
+            // If fallback is visible and has values, use them
+            if (!manualFallback.classList.contains('hidden') && manualLat && manualLng) {
+                return executeNearbyQuery(manualLat, manualLng);
+            }
+
+            if (!navigator.geolocation) {
+                statusTarget.textContent = 'Geolocation is not supported by your browser.';
+                manualFallback.classList.remove('hidden');
+                return;
+            }
+
+            statusTarget.textContent = 'Locating you...';
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    statusTarget.textContent = `Found you at [${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}]. Searching nearby...`;
+                    manualFallback.classList.add('hidden');
+                    // Ensure the manual inputs are synced for transparency
+                    document.getElementById('discLat').value = position.coords.latitude;
+                    document.getElementById('discLng').value = position.coords.longitude;
+
+                    executeNearbyQuery(position.coords.latitude, position.coords.longitude);
+                },
+                (error) => {
+                    console.warn(`Geolocation Error: ${error.message}`);
+                    statusTarget.textContent = 'Unable to fetch your location automatically. Please enter coordinates manually.';
+                    manualFallback.classList.remove('hidden');
+                }
+            );
+        }
+
+        async function executeNearbyQuery(lat, lng) {
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Nearby Locations...';
+                const res = await fetch(`${API_BASE}/locations/nearby?lat=${lat}&lng=${lng}&radius=5000`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+
+        async function testCategory() {
+            const cat = document.getElementById('discCat').value;
+
+            if (!cat) return alert('Enter a category (e.g., Restaurant)');
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Locations by Category...';
+                const res = await fetch(`${API_BASE}/locations/category/${encodeURIComponent(cat)}`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        async function testById() {
+            const id = document.getElementById('discId').value;
+
+            if (!id) return alert('Enter a Mongo or OSM ID');
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Location by ID...';
+                const res = await fetch(`${API_BASE}/locations/${encodeURIComponent(id)}`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
             }
         }
 
