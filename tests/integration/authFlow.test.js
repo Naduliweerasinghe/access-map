@@ -134,12 +134,22 @@ describe('Authentication, User management & Email verification flow', () => {
       };
       return queryObj;
     });
-    User.findByIdAndUpdate = jest.fn(async (id, update) => {
+    User.findByIdAndUpdate = jest.fn((id, update) => {
       const user = fakeUsers.find((u) => u._id === id);
       if (user) {
         Object.assign(user, update);
       }
-      return user || null;
+      const result = user || null;
+      // Return a chainable query object that supports .select().lean()
+      return {
+        select: () => ({
+          lean: jest.fn().mockResolvedValue(result),
+          then: (resolve) => resolve(result),
+          catch: () => { },
+        }),
+        then: (resolve) => resolve(result),
+        catch: () => { },
+      };
     });
     // User.find mock for getAllUsers: supports .select().sort().skip().limit().lean()
     User.find = jest.fn(() => {
@@ -539,5 +549,48 @@ describe('Authentication, User management & Email verification flow', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.data)).toBe(true);
+  });
+
+  // ================================================================
+  // User service: PATCH /api/v1/users/me (update profile)
+  // ================================================================
+  it('allows authenticated user to update their profile', async () => {
+    const { accessToken, userId } = await registerVerifyAndLogin(
+      app, fakeUsers, capturedHtmlRef,
+      { email: 'profile@example.com', password: 'Password123!' },
+    );
+
+    const res = await request(app)
+      .patch('/api/v1/users/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ firstName: 'Alice', phone: '999111222' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.firstName).toBe('Alice');
+    expect(res.body.data.phone).toBe('999111222');
+  });
+
+  it('returns 400 if payload is invalid or empty', async () => {
+    const { accessToken } = await registerVerifyAndLogin(
+      app, fakeUsers, capturedHtmlRef,
+      { email: 'profilebad@example.com', password: 'Password123!' },
+    );
+
+    const res = await request(app)
+      .patch('/api/v1/users/me')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({});
+
+    expect(res.status).toBe(422); // validation middleware should catch
+    expect(res.body.success).toBe(false);
+  });
+
+  it('rejects unauthenticated profile update attempts', async () => {
+    const res = await request(app)
+      .patch('/api/v1/users/me')
+      .send({ firstName: 'Nope' });
+
+    expect(res.status).toBe(401);
   });
 });

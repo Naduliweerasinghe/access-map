@@ -102,6 +102,11 @@ const userSchema = new mongoose.Schema({
       type: mongoose.Schema.Types.ObjectId,
       ref: "uploads.files",
     },
+  },
+  accessibilityNeeds: {
+    type: [String],
+    enum: ["wheelchair", "visual", "hearing", "cognitive"],
+    default: [],
   }
 },
   {
