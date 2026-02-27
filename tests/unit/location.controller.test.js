@@ -10,13 +10,7 @@ describe('Location Controller Unit Tests', () => {
     let req;
     let res;
 
-    beforeAll(() => {
-        jest.spyOn(console, 'error').mockImplementation(() => { });
-    });
-
-    afterAll(() => {
-        console.error.mockRestore();
-    });
+    let next;
 
     beforeEach(() => {
         req = {
@@ -25,9 +19,16 @@ describe('Location Controller Unit Tests', () => {
         };
         res = {
             status: jest.fn().mockReturnThis(),
-            json: jest.fn()
+            json: jest.fn(),
+            set: jest.fn()
         };
+        next = jest.fn();
         jest.clearAllMocks();
+        jest.spyOn(console, 'error').mockImplementation(() => { });
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
     describe('searchLocations', () => {
@@ -36,20 +37,13 @@ describe('Location Controller Unit Tests', () => {
             const mockData = [{ locationName: 'Test Cafe' }];
 
             // Mock the chainable Mongoose find query
-            const limitMock = jest.fn().mockReturnThis();
-            const sortMock = jest.fn().mockReturnThis();
-            const leanMock = jest.fn().mockResolvedValue(mockData);
-            const selectMock = jest.fn().mockReturnValue({
-                limit: limitMock,
-                sort: sortMock,
-                lean: leanMock
-            });
+            const limitMock = jest.fn().mockResolvedValue(mockData);
 
-            LocationReview.find = jest.fn().mockReturnValue({ select: selectMock });
+            LocationReview.find = jest.fn().mockReturnValue({ limit: limitMock });
 
-            await locationController.searchLocations(req, res);
+            await locationController.searchLocations(req, res, next);
 
-            expect(LocationReview.find).toHaveBeenCalledWith({ locationName: { $regex: 'Cafe', $options: 'i' } });
+            expect(LocationReview.find).toHaveBeenCalledWith({ locationName: /Cafe/i });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
@@ -59,27 +53,24 @@ describe('Location Controller Unit Tests', () => {
         });
 
         it('should handle 500 DB errors', async () => {
-            LocationReview.find = jest.fn().mockImplementation(() => { throw new Error('DB Down') });
+            const error = new Error('DB Down');
+            LocationReview.find = jest.fn().mockImplementation(() => { throw error });
 
-            await locationController.searchLocations(req, res);
+            await locationController.searchLocations(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(500);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                success: false,
-                message: 'Server error while searching locations'
-            }));
+            expect(next).toHaveBeenCalledWith(error);
         });
     });
 
     describe('getNearbyLocations', () => {
         it('should return 400 if lat or lng is missing', async () => {
             req.query = { lat: '12.34' }; // missing lng
-            await locationController.getNearbyLocations(req, res);
+            await locationController.getNearbyLocations(req, res, next);
 
             expect(res.status).toHaveBeenCalledWith(400);
             expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
                 success: false,
-                message: 'Please provide both lat and lng coordinates'
+                message: 'Latitude and Longitude are required for nearby search'
             }));
         });
 
@@ -87,13 +78,9 @@ describe('Location Controller Unit Tests', () => {
             req.query = { lat: '40.7128', lng: '-74.0060', radius: '2000' };
             const mockData = [{ locationName: 'Nearby Spot' }];
 
-            const leanMock = jest.fn().mockResolvedValue(mockData);
-            const limitMock = jest.fn().mockReturnValue({ lean: leanMock });
-            const selectMock = jest.fn().mockReturnValue({ limit: limitMock });
+            LocationReview.find = jest.fn().mockResolvedValue(mockData);
 
-            LocationReview.find = jest.fn().mockReturnValue({ select: selectMock });
-
-            await locationController.getNearbyLocations(req, res);
+            await locationController.getNearbyLocations(req, res, next);
 
             expect(LocationReview.find).toHaveBeenCalledWith({
                 coordinates: {
@@ -120,17 +107,12 @@ describe('Location Controller Unit Tests', () => {
             req.params = { cat: 'Restaurant' };
             const mockData = [{ category: 'restaurant' }];
 
-            const leanMock = jest.fn().mockResolvedValue(mockData);
-            const limitMock = jest.fn().mockReturnValue({ lean: leanMock });
-            const sortMock = jest.fn().mockReturnValue({ limit: limitMock });
-            const selectMock = jest.fn().mockReturnValue({ sort: sortMock });
+            LocationReview.find = jest.fn().mockResolvedValue(mockData);
 
-            LocationReview.find = jest.fn().mockReturnValue({ select: selectMock });
-
-            await locationController.getLocationsByCategory(req, res);
+            await locationController.getLocationsByCategory(req, res, next);
 
             expect(LocationReview.find).toHaveBeenCalledWith({
-                category: { $regex: new RegExp('^Restaurant$', 'i') }
+                category: /^Restaurant$/i
             });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
@@ -147,14 +129,16 @@ describe('Location Controller Unit Tests', () => {
             req.params = { id: validId };
             const mockData = { _id: validId };
 
-            const leanMock = jest.fn().mockResolvedValue(mockData);
-            const selectMock = jest.fn().mockReturnValue({ lean: leanMock });
+            LocationReview.findOne = jest.fn().mockResolvedValue(mockData);
 
-            LocationReview.findOne = jest.fn().mockReturnValue({ select: selectMock });
+            await locationController.getLocationById(req, res, next);
 
-            await locationController.getLocationById(req, res);
-
-            expect(LocationReview.findOne).toHaveBeenCalledWith({ _id: validId });
+            expect(LocationReview.findOne).toHaveBeenCalledWith({
+                $or: [
+                    { _id: validId },
+                    { osmId: validId }
+                ]
+            });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
@@ -167,30 +151,28 @@ describe('Location Controller Unit Tests', () => {
             req.params = { id: stringId };
             const mockData = { osmId: stringId };
 
-            const leanMock = jest.fn().mockResolvedValue(mockData);
-            const selectMock = jest.fn().mockReturnValue({ lean: leanMock });
+            LocationReview.findOne = jest.fn().mockResolvedValue(mockData);
 
-            LocationReview.findOne = jest.fn().mockReturnValue({ select: selectMock });
+            await locationController.getLocationById(req, res, next);
 
-            await locationController.getLocationById(req, res);
-
-            expect(LocationReview.findOne).toHaveBeenCalledWith({ osmId: stringId });
+            expect(LocationReview.findOne).toHaveBeenCalledWith({
+                $or: [
+                    { osmId: stringId }
+                ]
+            });
             expect(res.status).toHaveBeenCalledWith(200);
         });
 
         it('should return 404 if no location found', async () => {
             req.params = { id: 'missing' };
-            const leanMock = jest.fn().mockResolvedValue(null);
-            const selectMock = jest.fn().mockReturnValue({ lean: leanMock });
+            LocationReview.findOne = jest.fn().mockResolvedValue(null);
 
-            LocationReview.findOne = jest.fn().mockReturnValue({ select: selectMock });
-
-            await locationController.getLocationById(req, res);
+            await locationController.getLocationById(req, res, next);
 
             expect(res.status).toHaveBeenCalledWith(404);
             expect(res.json).toHaveBeenCalledWith({
                 success: false,
-                message: 'Location not found'
+                message: 'Location not found in database'
             });
         });
     });

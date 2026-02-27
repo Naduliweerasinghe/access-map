@@ -27,14 +27,34 @@ describe('Review Flow API Integration Tests', () => {
         jest.spyOn(openStreetMapService, 'getPlaceDetails').mockResolvedValue({ address: 'Mocked Street' });
         jest.spyOn(openStreetMapService, 'reverseGeocode').mockResolvedValue({ address: 'Mocked Street', osmId: 'mock-osm-999' });
 
-        require('../../api/node_modules/dotenv').config({ path: '../../api/.env' });
+        const dotenv = require('../../api/node_modules/dotenv');
+        dotenv.config({ path: '../../api/.env' });
 
         process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'test_jwt_access_secret';
         process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test_jwt_refresh_secret';
         process.env.JWT_ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
 
-        const uri = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/access-map-test';
-        await mongoose.connect(uri);
+        let uri = process.env.TEST_MONGO_URI;
+        if (!uri && process.env.MONGO_URI) {
+            const baseUri = process.env.MONGO_URI;
+            const parts = baseUri.split('/');
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('?')) {
+                const subParts = lastPart.split('?');
+                subParts[0] = subParts[0] + '-test';
+                parts[parts.length - 1] = subParts.join('?');
+            } else {
+                parts[parts.length - 1] = lastPart + '-test';
+            }
+            uri = parts.join('/');
+        }
+        if (!uri) {
+            uri = 'mongodb://127.0.0.1:27017/access-map-test';
+        }
+
+        if (mongoose.connection.readyState === 0) {
+            await mongoose.connect(uri);
+        }
     });
 
     beforeEach(async () => {
@@ -114,9 +134,9 @@ describe('Review Flow API Integration Tests', () => {
                 overallRating: 5
             });
 
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(404);
         expect(response.body.success).toBe(false);
-        expect(response.body.message).toContain('failed');
+        expect(response.body.message).toContain('Accessibility Profile');
     });
 
     test('3. [GET] /api/v1/reviews/location/:id - Should fetch the review array cleanly', async () => {

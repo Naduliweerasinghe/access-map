@@ -9,6 +9,8 @@ describe('Review Controller Unit Tests', () => {
     let req;
     let res;
 
+    let next;
+
     beforeAll(() => {
         jest.spyOn(console, 'error').mockImplementation(() => { });
     });
@@ -27,6 +29,7 @@ describe('Review Controller Unit Tests', () => {
             status: jest.fn().mockReturnThis(),
             json: jest.fn()
         };
+        next = jest.fn();
         jest.clearAllMocks();
     });
 
@@ -36,7 +39,7 @@ describe('Review Controller Unit Tests', () => {
             const mockLocation = { _id: 'loc1', totalReviews: 1 };
             reviewService.addReview = jest.fn().mockResolvedValue(mockLocation);
 
-            await reviewController.createReview(req, res);
+            await reviewController.createReview(req, res, next);
 
             expect(reviewService.addReview).toHaveBeenCalledWith('user123', req.body);
             expect(res.status).toHaveBeenCalledWith(201);
@@ -47,28 +50,22 @@ describe('Review Controller Unit Tests', () => {
             });
         });
 
-        it('should return 403 if Accessibility Profile constraint is thrown', async () => {
-            reviewService.addReview = jest.fn().mockRejectedValue(new Error('Location has no Accessibility Profile yet. Please add it as an accessibility location first.'));
+        it('should call next(error) if Accessibility Profile constraint is thrown', async () => {
+            const error = new Error('Location has no Accessibility Profile yet. Please add it as an accessibility location first.');
+            reviewService.addReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.createReview(req, res);
+            await reviewController.createReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(403);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                success: false,
-                message: 'Review application failed'
-            }));
+            expect(next).toHaveBeenCalledWith(error);
         });
 
-        it('should return 500 on generic error', async () => {
-            reviewService.addReview = jest.fn().mockRejectedValue(new Error('Database explosion'));
+        it('should call next(error) on generic error', async () => {
+            const error = new Error('Database explosion');
+            reviewService.addReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.createReview(req, res);
+            await reviewController.createReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(500);
-            expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-                success: false,
-                message: 'Error creating review'
-            }));
+            expect(next).toHaveBeenCalledWith(error);
         });
     });
 
@@ -79,7 +76,7 @@ describe('Review Controller Unit Tests', () => {
             const mockLocation = { _id: 'loc1' };
             reviewService.updateReview = jest.fn().mockResolvedValue(mockLocation);
 
-            await reviewController.updateReview(req, res);
+            await reviewController.updateReview(req, res, next);
 
             expect(reviewService.updateReview).toHaveBeenCalledWith('rev1', 'user123', req.body);
             expect(res.status).toHaveBeenCalledWith(200);
@@ -90,24 +87,24 @@ describe('Review Controller Unit Tests', () => {
             });
         });
 
-        it('should return 404 if review not found', async () => {
+        it('should call next(error) if review not found', async () => {
             req.params.id = 'rev1';
-            reviewService.updateReview = jest.fn().mockRejectedValue(new Error('Review not found'));
+            const error = new Error('Review not found');
+            reviewService.updateReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.updateReview(req, res);
+            await reviewController.updateReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(404);
-            expect(res.json).toHaveBeenCalledWith({ success: false, message: 'Review not found' });
+            expect(next).toHaveBeenCalledWith(error);
         });
 
-        it('should return 403 if not authorized', async () => {
+        it('should call next(error) if not authorized', async () => {
             req.params.id = 'rev1';
-            reviewService.updateReview = jest.fn().mockRejectedValue(new Error('Not authorized to update this review'));
+            const error = new Error('Not authorized to update this review');
+            reviewService.updateReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.updateReview(req, res);
+            await reviewController.updateReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(403);
-            expect(res.json).toHaveBeenCalledWith({ success: false, message: 'Not authorized to update this review' });
+            expect(next).toHaveBeenCalledWith(error);
         });
     });
 
@@ -117,7 +114,7 @@ describe('Review Controller Unit Tests', () => {
             const mockLocation = { _id: 'loc1' };
             reviewService.deleteReview = jest.fn().mockResolvedValue(mockLocation);
 
-            await reviewController.deleteReview(req, res);
+            await reviewController.deleteReview(req, res, next);
 
             expect(reviewService.deleteReview).toHaveBeenCalledWith('rev1', 'user123');
             expect(res.status).toHaveBeenCalledWith(200);
@@ -127,22 +124,24 @@ describe('Review Controller Unit Tests', () => {
             });
         });
 
-        it('should return 404 if not found', async () => {
+        it('should call next(error) if not found', async () => {
             req.params.id = 'rev1';
-            reviewService.deleteReview = jest.fn().mockRejectedValue(new Error('Review not found'));
+            const error = new Error('Review not found');
+            reviewService.deleteReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.deleteReview(req, res);
+            await reviewController.deleteReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(404);
+            expect(next).toHaveBeenCalledWith(error);
         });
 
-        it('should return 500 on server error', async () => {
+        it('should call next(error) on server error', async () => {
             req.params.id = 'rev1';
-            reviewService.deleteReview = jest.fn().mockRejectedValue(new Error('DB connection failed'));
+            const error = new Error('DB connection failed');
+            reviewService.deleteReview = jest.fn().mockRejectedValue(error);
 
-            await reviewController.deleteReview(req, res);
+            await reviewController.deleteReview(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(500);
+            expect(next).toHaveBeenCalledWith(error);
         });
     });
 
@@ -152,7 +151,7 @@ describe('Review Controller Unit Tests', () => {
             const mockLocation = { _id: 'loc1', userReviews: [] };
             reviewService.getLocationReviews = jest.fn().mockResolvedValue(mockLocation);
 
-            await reviewController.getLocationReviews(req, res);
+            await reviewController.getLocationReviews(req, res, next);
 
             expect(reviewService.getLocationReviews).toHaveBeenCalledWith('osm1');
             expect(res.status).toHaveBeenCalledWith(200);
@@ -162,23 +161,24 @@ describe('Review Controller Unit Tests', () => {
             });
         });
 
-        it('should return 404 if no location wrapper found', async () => {
+        it('should return 200 with message if no location wrapper found', async () => {
             req.params.locationId = 'osm1';
             reviewService.getLocationReviews = jest.fn().mockResolvedValue(null);
 
-            await reviewController.getLocationReviews(req, res);
+            await reviewController.getLocationReviews(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(404);
-            expect(res.json).toHaveBeenCalledWith({ success: false, message: 'No reviews found for this location yet.' });
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith({ success: true, data: null, message: 'No reviews found for this location yet.' });
         });
 
-        it('should return 500 on server error', async () => {
+        it('should call next(error) on server error', async () => {
             req.params.locationId = 'osm1';
-            reviewService.getLocationReviews = jest.fn().mockRejectedValue(new Error('Fail'));
+            const error = new Error('Fail');
+            reviewService.getLocationReviews = jest.fn().mockRejectedValue(error);
 
-            await reviewController.getLocationReviews(req, res);
+            await reviewController.getLocationReviews(req, res, next);
 
-            expect(res.status).toHaveBeenCalledWith(500);
+            expect(next).toHaveBeenCalledWith(error);
         });
     });
 });

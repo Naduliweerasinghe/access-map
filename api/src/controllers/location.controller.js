@@ -9,7 +9,7 @@ const locationService = require('../services/location.service');
  * @desc    Search existing locations by name or category
  * @access  Public
  */
-exports.searchLocations = async (req, res) => {
+exports.searchLocations = async (req, res, next) => {
     try {
         const { q } = req.query;
         let dbQuery = {};
@@ -97,7 +97,7 @@ exports.getLocationById = async (req, res, next) => {
         const id = req.params.id;
         let location = await LocationReview.findOne({
             $or: [
-                { _id: mongoose.Types.ObjectId.isValid(id) ? id : null },
+                mongoose.Types.ObjectId.isValid(id) ? { _id: id } : null,
                 { osmId: id }
             ].filter(v => v !== null)
         });
