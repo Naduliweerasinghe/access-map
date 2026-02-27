@@ -2,14 +2,14 @@
 
 AccessMap is a robust, structured Node.js Express backend serving a crowdsourced platform designed for rating and discovering accessibility features of public spaces. The core goal of this application is to help people with disabilities easily and safely navigate their environment. This repository encompasses full lifecycle authentication, dedicated accessibility tracking routes, integrated map logic, comprehensive unit/integration testing, and real-time interactive API documentation via Swagger OpenAPI v3.
 
-## 🌐 Live Deployment
+## Live Deployment
 
 | Resource | URL |
 |---|---|
-| 📖 **Interactive API Docs** | [https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/) |
-| � **Health Check** | [https://access-map-8cwx.onrender.com/api/v1/health](https://access-map-8cwx.onrender.com/api/v1/health) |
+| **Interactive API Docs** | [https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/) |
+| **Health Check** | [https://access-map-8cwx.onrender.com/api/v1/health](https://access-map-8cwx.onrender.com/api/v1/health) |
 
-## �🚀 System Architecture & Key Components
+## System Architecture & Key Components
 
 - **User & Authentication System**: Complete user lifecycle via JWT Bearer-token authentication with robust validations.
 - **Location Discovery & Reviews**: Integration with mapping data (OpenStreetMap) alongside customized coordinate discovery routines.
@@ -29,7 +29,7 @@ AccessMap is a robust, structured Node.js Express backend serving a crowdsourced
 ```text
 ├── api/
 │   ├── src/
-│   │   ├── config/           # Centralized configuration (Swagger, DB)
+│   │   ├── config/           # Centralized configuration (Swagger, DB, gridfs, multer, jwt)
 │   │   ├── controllers/      # Route request/response handlers
 │   │   ├── middleware/       # Custom middleware (Auth guarding, Error handling, Logging)
 │   │   ├── models/           # Data definitions / ORM Schemas
@@ -67,9 +67,23 @@ Create a `.env` file within your `api` directory duplicating the variables refer
 ```properties
 # .env file
 
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/access-map
-JWT_SECRET=super_secret_jwt_key_here 
+PORT=5001
+
+MONGO_URI=your_mongodb_connection_string_here
+
+JWT_ACCESS_SECRET=your_jwt_access_secret_key
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
+
+SMTP_USER=your_smtp_user_here
+SMTP_PASS=your_smtp_password_here
+
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+
+OAUTH_GOOGLE_CLIENT_ID=your_google_oauth_client_id_here
+
+API_URL=http://localhost:5001/api
 ```
 
 ### 4. How To Run Locally
@@ -124,9 +138,9 @@ Any route annotated with `security: - bearerAuth: []` inside the swagger endpoin
 ## Swagger Documentation URL
 Interactive documentation, endpoint testing features, and route summaries are continuously updated and automatically compiled when running the environment context.
 
-### 🚀 Production (Deployed)
-👉 **[https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/)**
+### Production (Deployed)
+**[https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/)**
 
-### 💻 Local Development
+### Local Development
 Once the application is running locally, the docs are served at:
-👉 **[http://localhost:5001/docs](http://localhost:5001/docs)**
+ **[http://localhost:5001/docs](http://localhost:5001/docs)**
