@@ -120,27 +120,14 @@ Responses adhere cleanly to an expected generic envelope assuring fluid frontend
 }
 ```
 
-### API Versioning Explanation
-The environment operates under a `v1` prefix framework: `http://localhost:5001/api/v1/`. Breaking changes in the future will shift functionality endpoints towards `/api/v2/`, effectively isolating backward integration failures internally. This guarantees that clients relying on the older architecture can migrate gracefully.
-
-### Authentication Walkthrough (JWT)
-The system uses JSON Web Tokens (JWT) for secure authentication.
-Access to sensitive resources relies on active **Bearer Authentication**.
-
-1. Trigger an auth action via `POST /api/v1/auth/login`.
-2. Extract the returned `token` from the validation `data` block.
-3. Include the token as an authorization reference in incoming HTTP header requests mapping protected routes:
-```http
-Authorization: Bearer <your-jwt-token-here>
-```
-Any route annotated with `security: - bearerAuth: []` inside the swagger endpoints will require this header.
 
 ## Swagger Documentation URL
 Interactive documentation, endpoint testing features, and route summaries are continuously updated and automatically compiled when running the environment context.
+**[https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/)**
 
 ### Production (Deployed)
 **[https://access-map-8cwx.onrender.com/docs/](https://access-map-8cwx.onrender.com/docs/)**
 
 ### Local Development
 Once the application is running locally, the docs are served at:
- **[http://localhost:5001/docs](http://localhost:5001/docs)**
+**[http://localhost:5001/docs](http://localhost:5001/docs)**
