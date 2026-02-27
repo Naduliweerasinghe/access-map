@@ -382,4 +382,49 @@ describe('Accessibility Service Unit Tests', () => {
         });
     });
 
+    // ──────────────────────────────────────────────────────────────
+    describe('getAllProfiles', () => {
+        it('returns paginated profiles', async () => {
+            const mockProfiles = [{ _id: '1', locationName: 'A' }, { _id: '2', locationName: 'B' }];
+
+            const chain = {
+                skip: jest.fn().mockReturnThis(),
+                limit: jest.fn().mockReturnThis(),
+                populate: jest.fn().mockReturnThis(),
+                sort: jest.fn().mockResolvedValue(mockProfiles)
+            };
+            AccessibilityProfile.find = jest.fn().mockReturnValue(chain);
+            AccessibilityProfile.countDocuments = jest.fn().mockResolvedValue(2);
+
+            const result = await accessibilityService.getAllProfiles({ page: 1, limit: 10 });
+
+            expect(AccessibilityProfile.find).toHaveBeenCalled();
+            expect(chain.skip).toHaveBeenCalledWith(0);
+            expect(chain.limit).toHaveBeenCalledWith(10);
+            expect(result.count).toBe(2);
+            expect(result.total).toBe(2);
+            expect(result.data).toEqual(mockProfiles);
+        });
+    });
+
+    // ──────────────────────────────────────────────────────────────
+    describe('deleteProfile', () => {
+        it('throws 404 if profile not found', async () => {
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue(null);
+            await expect(accessibilityService.deleteProfile('bad_id'))
+                .rejects.toMatchObject({ statusCode: 404, message: 'Accessibility profile not found' });
+        });
+
+        it('deletes the profile when found', async () => {
+            const mockProfile = { _id: 'good_id', locationName: 'To Be Deleted' };
+            AccessibilityProfile.findById = jest.fn().mockResolvedValue(mockProfile);
+            AccessibilityProfile.findByIdAndDelete = jest.fn().mockResolvedValue(true);
+
+            const result = await accessibilityService.deleteProfile('good_id');
+
+            expect(AccessibilityProfile.findByIdAndDelete).toHaveBeenCalledWith('good_id');
+            expect(result.message).toBe('Profile deleted successfully');
+        });
+    });
+
 });

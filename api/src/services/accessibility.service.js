@@ -401,6 +401,50 @@ const reviewClaim = async (claimId, body, admin) => {
     return claim;
 };
 
+// ─────────────────────────────────────────────
+// ADMIN — PROFILES
+// ─────────────────────────────────────────────
+
+/**
+ * Get all accessibility profiles (Admin only).
+ * @param {Object} queryParams - Request query parameters for pagination/filtering
+ * @returns {Object} Paginated profiles
+ */
+const getAllProfiles = async (queryParams) => {
+    const page = parseInt(queryParams.page, 10) || 1;
+    const limit = parseInt(queryParams.limit, 10) || 10;
+    const startIndex = (page - 1) * limit;
+
+    const profiles = await AccessibilityProfile.find()
+        .skip(startIndex)
+        .limit(limit)
+        .populate('addedBy', 'firstName lastName email')
+        .sort('-createdAt');
+
+    const total = await AccessibilityProfile.countDocuments();
+
+    return {
+        count: profiles.length,
+        total,
+        page,
+        limit,
+        data: profiles
+    };
+};
+
+/**
+ * Delete an accessibility profile (Admin only).
+ * @param {string} profileId - The ID of the profile to delete
+ */
+const deleteProfile = async (profileId) => {
+    const profile = await AccessibilityProfile.findById(profileId);
+    if (!profile) {
+        throw new AppError('Accessibility profile not found', 404);
+    }
+    await AccessibilityProfile.findByIdAndDelete(profileId);
+    return { message: 'Profile deleted successfully' };
+};
+
 module.exports = {
     searchOSMLocations,
     createAccessibilityProfile,
@@ -413,4 +457,6 @@ module.exports = {
     getMyBusinesses,
     getPendingClaims,
     reviewClaim,
+    getAllProfiles,
+    deleteProfile,
 };

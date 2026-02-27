@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Registered Accessibility Places</title>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger-color: #ef4444;
+            --danger-hover: #dc2626;
+            --text-main: #1f2937;
+            --text-light: #6b7280;
+            --bg-main: #f3f4f6;
+            --bg-card: #ffffff;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--text-main);
+            font-size: 24px;
+        }
+
+        .auth-panel {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        input[type="text"] {
+            font-family: monospace;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.unverified {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .places-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .place-card {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .place-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .place-title {
+            margin: 0 0 5px 0;
+            font-size: 18px;
+        }
+
+        .place-category {
+            color: var(--text-light);
+            font-size: 14px;
+            text-transform: capitalize;
+            margin: 0;
+        }
+
+        .place-info {
+            margin: 15px 0;
+            flex-grow: 1;
+        }
+
+        .info-row {
+            display: flex;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-label {
+            color: var(--text-light);
+            width: 120px;
+            flex-shrink: 0;
+        }
+
+        .info-value {
+            font-weight: 500;
+        }
+
+        .place-actions {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+            display: none;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 30px;
+            gap: 15px;
+        }
+
+        .page-info {
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        #empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+            background: var(--bg-card);
+            border-radius: 8px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Admin Dashboard: Accessibility Places</h1>
+        </div>
+
+        <div class="auth-panel">
+            <h3>Admin Authentication</h3>
+            <p style="color: var(--text-light); font-size: 14px; margin-bottom: 15px;">
+                Enter an admin JWT token below to test the endpoints.
+            </p>
+            <div class="input-group">
+                <input type="text" id="token-input" placeholder="Bearer eyJhbGciOiJIUzI1NiIs..." autocomplete="off">
+                <button type="button" class="btn-primary" onclick="initDashboard()">Load Places</button>
+            </div>
+        </div>
+
+        <div id="error-box" class="error-message"></div>
+
+        <div id="loading" class="loading">
+            Loading places...
+        </div>
+
+        <div id="empty-state">
+            No places found in the database.
+        </div>
+
+        <div id="places-grid" class="places-grid">
+            <!-- Place cards will be dynamically injected here -->
+        </div>
+
+        <div class="pagination" id="pagination" style="display: none;">
+            <button class="btn-primary" id="btn-prev" onclick="changePage(-1)">Previous</button>
+            <span class="page-info" id="page-info">Page 1 of 1</span>
+            <button class="btn-primary" id="btn-next" onclick="changePage(1)">Next</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5001/api/v1/accessibility';
+        let currentPage = 1;
+        let totalPages = 1;
+        const LIMIT = 10;
+
+        function getToken() {
+            let token = document.getElementById('token-input').value.trim();
+            if (token && !token.startsWith('Bearer ')) {
+                token = 'Bearer ' + token;
+            }
+            return token;
+        }
+
+        function showError(message) {
+            const errorBox = document.getElementById('error-box');
+            errorBox.textContent = message;
+            errorBox.style.display = 'block';
+            setTimeout(() => {
+                errorBox.style.display = 'none';
+            }, 5000);
+        }
+
+        async function initDashboard() {
+            currentPage = 1;
+            await loadPlaces();
+        }
+
+        async function changePage(delta) {
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                await loadPlaces();
+            }
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        async function loadPlaces() {
+            const token = getToken();
+            if (!token) {
+                showError('Please enter a valid JWT token first.');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('places-grid').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('pagination').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/admin/places?page=${currentPage}&limit=${LIMIT}`, {
+                    headers: {
+                        'Authorization': token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const rawData = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(rawData.error || rawData.message || 'Failed to fetch places');
+                }
+
+                if (rawData.success && rawData.data) {
+                    renderPlaces(rawData.data, rawData.total);
+                } else {
+                    throw new Error('Invalid response format');
+                }
+            } catch (err) {
+                showError(err.message);
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderPlaces(places, total) {
+            document.getElementById('loading').style.display = 'none';
+            
+            const grid = document.getElementById('places-grid');
+            grid.innerHTML = '';
+
+            if (places.length === 0) {
+                document.getElementById('empty-state').style.display = 'block';
+                return;
+            }
+
+            grid.style.display = 'grid';
+
+            totalPages = Math.ceil(total / LIMIT);
+            document.getElementById('page-info').textContent = `Page ${currentPage} of ${totalPages} (Total: ${total})`;
+            document.getElementById('pagination').style.display = totalPages > 1 ? 'flex' : 'none';
+            document.getElementById('btn-prev').disabled = currentPage === 1;
+            document.getElementById('btn-next').disabled = currentPage === totalPages;
+
+            places.forEach(place => {
+                const addedBy = place.addedBy ? `${escapeHTML(place.addedBy.firstName || '')} ${escapeHTML(place.addedBy.lastName || '')}`.trim() || place.addedBy.email : 'Unknown';
+                const createdDate = new Date(place.createdAt).toLocaleDateString();
+                const address = place.address ? `${escapeHTML(place.address.street || '')}, ${escapeHTML(place.address.city || '')}`.replace(/^, | , $/g, '') : 'No address provided';
+
+                let verificationClass = 'unverified';
+                if (place.verification && place.verification.level === 'community_verified') verificationClass = '';
+                else if (place.verification && place.verification.level === 'official_verified') verificationClass = '';
+
+                const card = document.createElement('div');
+                card.className = 'place-card';
+                card.id = `place-${place._id}`;
+                card.innerHTML = `
+                    <div class="place-header">
+                        <div>
+                            <h3 class="place-title">${escapeHTML(place.locationName)}</h3>
+                            <p class="place-category">${escapeHTML(place.category)}</p>
+                        </div>
+                        <span class="status-badge ${verificationClass}">
+                            ${escapeHTML(place.verification?.level || 'unverified').replace('_', ' ')}
+                        </span>
+                    </div>
+                    
+                    <div class="place-info">
+                        <div class="info-row">
+                            <span class="info-label">Address</span>
+                            <span class="info-value">${address}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Added By</span>
+                            <span class="info-value">${addedBy}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Added On</span>
+                            <span class="info-value">${createdDate}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Score</span>
+                            <span class="info-value">${(place.scores?.overallAccessibility || 0).toFixed(1)}/10</span>
+                        </div>
+                    </div>
+
+                    <div class="place-actions">
+                        <button type="button" class="btn-danger" onclick="deletePlace('${place._id}', '${escapeHTML(place.locationName).replace(/'/g, "\\'")}')">
+                            Delete Profile
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function deletePlace(id, name) {
+            if (!confirm(`Are you absolutely sure you want to delete the accessibility profile for "${name}"?\n\nThis action cannot be undone.`)) {
+                return;
+            }
+
+            const token = getToken();
+            const btn = document.querySelector(`#place-${id} .btn-danger`);
+            const prevText = btn.textContent;
+            
+            try {
+                btn.textContent = 'Deleting...';
+                btn.disabled = true;
+
+                const response = await fetch(`${API_URL}/admin/places/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const rawData = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(rawData.error || rawData.message || 'Failed to delete place');
+                }
+
+                // Remove the card from the UI
+                const card = document.getElementById(`place-${id}`);
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                card.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    card.remove();
+                    // Optional: reload the page to refresh pagination appropriately
+                    // if it drops below the display limit
+                    const remainingCards = document.querySelectorAll('.place-card').length;
+                    if (remainingCards === 0) {
+                        loadPlaces();
+                    }
+                }, 300);
+
+            } catch (err) {
+                showError(err.message);
+                btn.textContent = prevText;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
