@@ -4,9 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const errorHandler = require('./middleware/errorHandler');
 const { connectDB } = require('./config/db');
-
-const authRoutes = require('./routes/auth.routes');
-const accessibilityRoutes = require('./routes/accessibility.routes');
+const routes = require('./routes');
 
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
@@ -26,12 +24,18 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
 }));
 
 // Routes
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/accessibility', accessibilityRoutes);
+app.use('/api/v1', routes);
 
 // Health check
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, message: 'Server is running', data: { status: 'OK', timestamp: new Date().toLocaleString() } });
+});
+
+// Configuration route (exposes non‑sensitive client IDs etc.)
+app.get('/api/v1/config', (req, res) => {
+  res.json({
+    googleClientId: process.env.OAUTH_GOOGLE_CLIENT_ID || ''
+  });
 });
 
 // Centralized error handler

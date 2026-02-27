@@ -17,14 +17,14 @@ AccessMap is a robust, structured Node.js Express backend serving a crowdsourced
 - **Community & Moderation System**: An engagement-driven scoring infrastructure that rewards users for maintaining active, accurate locale ratings.
 - **Interactive API Documentation**: Clean, dynamically-hosted testing environment delivered natively via Swagger OpenAPI v3.
 
-## 🛠️ Tech Stack 
+## Tech Stack 
 
 - **Runtime**: Node.js
 - **Framework**: Express.js
 - **Security**: jsonwebtoken (JWT), bcryptjs, CORS
 - **Documentation**: Swagger UI Express, Swagger-JSDoc
 
-## 📂 Folder Structure Overview
+## Folder Structure Overview
 
 ```text
 ├── api/
@@ -44,7 +44,7 @@ AccessMap is a robust, structured Node.js Express backend serving a crowdsourced
 └── README.md             # Readme documentation
 ```
 
-## ⚙️ Setup Instructions
+## Setup Instructions
 
 ### 1. Requirements
 Ensure you possess the latest LTS builds of:
@@ -83,7 +83,7 @@ npm run dev
 npm start
 ```
 
-## 📡 API Architecture
+## API Architecture
 
 ### Uniform Response Format
 Responses adhere cleanly to an expected generic envelope assuring fluid frontend absorption:
@@ -109,7 +109,7 @@ Responses adhere cleanly to an expected generic envelope assuring fluid frontend
 ### API Versioning Explanation
 The environment operates under a `v1` prefix framework: `http://localhost:5001/api/v1/`. Breaking changes in the future will shift functionality endpoints towards `/api/v2/`, effectively isolating backward integration failures internally. This guarantees that clients relying on the older architecture can migrate gracefully.
 
-### 🔐 Authentication Walkthrough (JWT)
+### Authentication Walkthrough (JWT)
 The system uses JSON Web Tokens (JWT) for secure authentication.
 Access to sensitive resources relies on active **Bearer Authentication**.
 
@@ -121,7 +121,7 @@ Authorization: Bearer <your-jwt-token-here>
 ```
 Any route annotated with `security: - bearerAuth: []` inside the swagger endpoints will require this header.
 
-## 📖 Swagger Documentation URL
+## Swagger Documentation URL
 Interactive documentation, endpoint testing features, and route summaries are continuously updated and automatically compiled when running the environment context.
 
 ### 🚀 Production (Deployed)

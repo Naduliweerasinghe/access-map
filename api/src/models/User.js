@@ -12,8 +12,10 @@ const userSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: [true, "Password is required"],
-    select: false, // Prevent return password by default
+    required: function () {
+      return this.authProvider === "local";
+    },
+    select: false,
   },
   firstName: {
     type: String,
@@ -37,6 +39,18 @@ const userSchema = new mongoose.Schema({
     enum: ["user", "admin"],
     default: "user",
   },
+  authProvider: {
+    type: String,
+    enum: ["local", "google"],
+    default: "local",
+    select: false,
+  },
+  googleId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    select: false,
+  },
   isVerified: {
     type: Boolean,
     default: false,
@@ -57,6 +71,18 @@ const userSchema = new mongoose.Schema({
     type: Date,
     select: false,
   },
+  isEnable2FA: {
+    type: Boolean,
+    default: false,
+  },
+  secrets2FA: {
+    type: String,
+    default: null,
+  },
+  is2faVerified: {
+    type: Boolean,
+    default: false,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -71,7 +97,16 @@ const userSchema = new mongoose.Schema({
     }
   },
   profile: {
-    profilePicture: String
+    avatar: String,
+    avatarFileId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "uploads.files",
+    },
+  },
+  accessibilityNeeds: {
+    type: [String],
+    enum: ["wheelchair", "visual", "hearing", "cognitive"],
+    default: [],
   }
 },
   {

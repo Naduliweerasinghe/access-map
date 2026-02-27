@@ -31,6 +31,14 @@ const protect = async (req, res, next) => {
   }
 };
 
+const isAdmin = (req, res, next) => {
+  if (req.user.role !== "admin") {
+    return next(new AppError("You do not have permission to perform this action.", 403));
+  }
+  next();
+};
+
 module.exports = { 
-    protect
+    protect,
+    isAdmin
 };

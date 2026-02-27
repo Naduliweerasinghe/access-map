@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Reviews UI Tester</title>
+    <!-- Map library for coordinates display -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --secondary: #f3f4f6;
+            --border: #e5e7eb;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --bg: #f9fafb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --star: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin-bottom: 15px;
+            color: var(--text);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .row-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .row-group .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.secondary {
+            background-color: var(--secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        button.secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        /* Results / Cards */
+        .result-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 15px;
+            background: #fff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .result-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-card h4 {
+            margin-bottom: 5px;
+            color: var(--primary);
+            font-size: 1.15rem;
+        }
+
+        .result-card p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            background: #f3f4f6;
+            color: #4b5563;
+            margin-bottom: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .badge.verified {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #a7f3d0;
+        }
+
+        .result-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #f3f4f6;
+        }
+
+        #jsonResponse {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 500px;
+            margin-top: 15px;
+        }
+
+        .auth-status {
+            padding: 10px;
+            background: #fef3c7;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .auth-status.logged-in {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .star-rating {
+            font-size: 1.25rem;
+            color: var(--star);
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Sidebar: Actions -->
+        <div class="panel">
+            <h1>Review & Rating Interface</h1>
+
+            <!-- Auth Section -->
+            <div id="authSection">
+                <h2>Authentication</h2>
+                <div class="auth-status" id="authStatusText">Not Logged In</div>
+
+                <div id="loginForm">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="text" id="loginEmail" value="test@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" value="Password123!">
+                    </div>
+                    <button onclick="login()">Login</button>
+                    <!-- Small note -->
+                    <p style="font-size: 0.75rem; color: #6b7280; text-align: center; margin-top: 8px;">Ensure you have
+                        an account registered locally first</p>
+                </div>
+
+                <button id="logoutBtn" class="hidden secondary" onclick="logout()"
+                    style="margin-top:10px;">Logout</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+
+            <!-- Step 1: Search Locations -->
+            <h2>Step 1: Find Location</h2>
+            <div class="form-group">
+                <input type="text" id="osmSearchQuery" placeholder="Search places (e.g., SLIIT Malabe)">
+            </div>
+            <button onclick="searchOSM()">Search Locations</button>
+
+            <!-- Step 1.5: Quick Add -->
+            <div style="margin-top: 15px; padding: 15px; border: 1px dashed var(--primary); border-radius: 8px;">
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">Quick Add New Location</h3>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="qaName" placeholder="e.g. My New Shop">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" id="qaCat" placeholder="Restaurant">
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="qaAddr" placeholder="123 Main St">
+                </div>
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Lat</label>
+                        <input type="number" step="any" id="qaLat">
+                    </div>
+                    <div class="form-group">
+                        <label>Lng</label>
+                        <input type="number" step="any" id="qaLng">
+                    </div>
+                </div>
+                <button onclick="quickAdd()" style="background-color: var(--secondary); color: var(--primary);">Quick
+                    Add Location</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+
+            <!-- Step 2: Map Discovery -->
+            <h2>Step 2: Map Discovery (API Tests)</h2>
+            <div style="background: var(--secondary); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">Find Nearby</h3>
+                <p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 10px;">Automatically uses your browser's
+                    current location to search for nearby spots within 5km.</p>
+                <div id="locationStatus" style="font-size: 0.85rem; margin-bottom: 10px; color: var(--text);"></div>
+
+                <div id="manualLocationFallback" class="hidden"
+                    style="margin-bottom: 10px; padding: 10px; background: rgba(0,0,0,0.05); border-radius: 6px;">
+                    <p style="font-size: 0.8rem; margin-bottom: 5px;">Geolocation failed. Enter coordinates manually:
+                    </p>
+                    <div class="row-group">
+                        <div class="form-group">
+                            <label>Lat</label>
+                            <input type="text" id="discLat" placeholder="6.9147">
+                        </div>
+                        <div class="form-group">
+                            <label>Lng</label>
+                            <input type="text" id="discLng" placeholder="79.9733">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="testNearby()"
+                    style="background-color: var(--success); margin-bottom: 15px;">Search Nearby Me</button>
+
+
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">By Category</h3>
+                <div class="form-group">
+                    <label>Category Name</label>
+                    <input type="text" id="discCat" placeholder="Restaurant">
+                </div>
+                <button type="button" onclick="testCategory()"
+                    style="background-color: var(--success); margin-bottom: 15px;">Search Category</button>
+
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">By ID</h3>
+                <div class="form-group">
+                    <label>Mongo or OSM ID</label>
+                    <input type="text" id="discId" placeholder="e.g. 64abc...">
+                </div>
+                <button type="button" onclick="testById()" style="background-color: var(--success);">Get Location by
+                    ID</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+
+            <!-- Step 3: Post Review -->
+            <h2>Step 3: Post Review</h2>
+
+            <form id="createReviewForm">
+                <div class="form-group">
+                    <label>Selected Location (OSM ID)</label>
+                    <input type="text" id="locName" readonly style="background: var(--secondary); margin-bottom: 5px;"
+                        placeholder="No location selected">
+                    <input type="text" id="osmId" readonly
+                        style="background: var(--secondary); font-family: monospace; font-size: 0.8rem;"
+                        placeholder="OSM ID will appear here">
+                </div>
+
+                <h3 style="font-size: 1rem; color: var(--primary);">Ratings (1-5)</h3>
+
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Overall</label>
+                        <select id="rateOverall">
+                            <option value="5">5 - Excellent</option>
+                            <option value="4" selected>4 - Good</option>
+                            <option value="3">3 - Average</option>
+                            <option value="2">2 - Poor</option>
+                            <option value="1">1 - Terrible</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Wheelchair</label>
+                        <select id="rateWheelchair">
+                            <option value="5">5</option>
+                            <option value="4" selected>4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                            <option value="1">1</option>
+                            <option value="0">N/A</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Visual</label>
+                        <select id="rateVisual">
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3" selected>3</option>
+                            <option value="2">2</option>
+                            <option value="1">1</option>
+                            <option value="0">N/A</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Hearing</label>
+                        <select id="rateHearing">
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                            <option value="1">1</option>
+                            <option value="0" selected>N/A</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Cognitive</label>
+                        <select id="rateCognitive">
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                            <option value="1">1</option>
+                            <option value="0" selected>N/A</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 1rem; color: var(--primary); margin-top: 15px;">Written Review</h3>
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="reviewTitle" placeholder="e.g., Great accessible entrance!">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="reviewText" placeholder="Share your experience navigating here..."></textarea>
+                </div>
+
+                <div class="form-group"
+                    style="margin-top: 15px; padding: 10px; background: var(--secondary); border-radius: 8px;">
+                    <label>Attach Photo (Optional)</label>
+                    <input type="file" id="reviewPhotoSubmit" accept="image/*">
+                </div>
+
+                <button type="button" onclick="submitReview()" style="margin-top: 10px;">Submit Review & Upload
+                    Photo</button>
+            </form>
+
+
+            <div id="manageReviewSection" class="hidden">
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+                <h2>Step 4: Manage Review</h2>
+                <div class="form-group">
+                    <label>Your Review ID</label>
+                    <input type="text" id="activeReviewId" readonly
+                        style="background: var(--secondary); font-family: monospace; font-size: 0.8rem;">
+                </div>
+                <div class="row-group">
+                    <button type="button" onclick="updateReviewBtn()" style="background-color: #f59e0b;">Update
+                        Review</button>
+                    <button type="button" onclick="deleteReviewBtn()" style="background-color: var(--danger);">Delete
+                        Review</button>
+                </div>
+                <p style="font-size: 0.75rem; color: #6b7280; text-align: center; margin-top: 8px;">
+                    Update will reuse the dropdowns and textboxes above!
+                </p>
+            </div>
+        </div>
+
+        <!-- Main Content: Map & Results -->
+        <div class="panel">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
+                <h2>API Response Monitor</h2>
+                <span class="badge" style="margin: 0;">AccessMap Reviews Service</span>
+            </div>
+
+            <div id="searchResultsDisplay" class="hidden">
+                <h3>Locations Found in Database/OSM</h3>
+                <div id="osmResultsList"></div>
+            </div>
+
+            <div id="reviewDisplay" class="hidden">
+                <h3>Review Application Successful 🎉</h3>
+                <div class="result-card" id="reviewDetails">
+                    <!-- Review verification injected here -->
+                </div>
+            </div>
+
+            <div id="reviewsListDisplay" class="hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3>Community Reviews</h3>
+                    <button type="button"
+                        onclick="document.getElementById('reviewsListDisplay').classList.add('hidden')"
+                        style="width: auto; padding: 5px 10px; font-size: 0.8rem; background-color: var(--secondary); color: var(--text-dark);">Close</button>
+                </div>
+                <div id="reviewsListContainer" style="margin-top: 15px;"></div>
+            </div>
+
+            <h3 style="margin-top: 20px;">Raw JSON Payload</h3>
+            <pre id="jsonResponse">Awaiting actions...</pre>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5001/api/v1';
+        let currentToken = null;
+        let currentUserId = null;
+        let loadedReviews = [];
+        let editingReviewId = null;
+        let currentViewedLocationId = null;
+
+        // --- UTILS --- //
+        function logResponse(data) {
+            document.getElementById('jsonResponse').textContent = JSON.stringify(data, null, 2);
+        }
+
+        // --- AUTHENTICATION --- //
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    currentToken = data.data.accessToken; // Assumes your login response attaches data.accessToken
+                    currentUserId = data.data.user._id || data.data.user.id;
+                    document.getElementById('authStatusText').textContent = `Logged in as ${data.data.user.firstName}`;
+                    document.getElementById('authStatusText').classList.add('logged-in');
+                    document.getElementById('loginForm').classList.add('hidden');
+                    document.getElementById('logoutBtn').classList.remove('hidden');
+                    logResponse(data);
+                } else {
+                    alert('Login failed: ' + data.message);
+                    logResponse(data);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Cannot connect to API. Is it running on port 5001?');
+            }
+        }
+
+        function logout() {
+            currentToken = null;
+            currentUserId = null;
+            document.getElementById('authStatusText').textContent = 'Not Logged In';
+            document.getElementById('authStatusText').classList.remove('logged-in');
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('logoutBtn').classList.add('hidden');
+        }
+
+        // --- STEP 1: SEARCH LOCATIONS --- //
+        // This queries the OSM endpoint which also cross-references our AccessibilityProfile collection
+        // returning exactly which OSM locations are ready for a review!
+        async function searchOSM() {
+            const query = document.getElementById('osmSearchQuery').value;
+            if (!query) return alert('Enter a search query');
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Searching OpenStreetMap & Database...';
+                const res = await fetch(`${API_BASE}/accessibility/search-osm?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                logResponse(data);
+
+                if (data.success && data.data && data.data.results && data.data.results.length > 0) {
+                    renderOSMResults(data.data.results);
+                } else {
+                    document.getElementById('osmResultsList').innerHTML = '<p>No results found.</p>';
+                }
+
+                document.getElementById('searchResultsDisplay').classList.remove('hidden');
+                document.getElementById('reviewDisplay').classList.add('hidden');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // --- STEP 2: MAP DISCOVERY API TESTS --- //
+        async function testNearby() {
+            const statusTarget = document.getElementById('locationStatus');
+            const manualFallback = document.getElementById('manualLocationFallback');
+            const manualLat = document.getElementById('discLat').value;
+            const manualLng = document.getElementById('discLng').value;
+
+            // If fallback is visible and has values, use them
+            if (!manualFallback.classList.contains('hidden') && manualLat && manualLng) {
+                return executeNearbyQuery(manualLat, manualLng);
+            }
+
+            if (!navigator.geolocation) {
+                statusTarget.textContent = 'Geolocation is not supported by your browser.';
+                manualFallback.classList.remove('hidden');
+                return;
+            }
+
+            statusTarget.textContent = 'Locating you...';
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    statusTarget.textContent = `Found you at [${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}]. Searching nearby...`;
+                    manualFallback.classList.add('hidden');
+                    // Ensure the manual inputs are synced for transparency
+                    document.getElementById('discLat').value = position.coords.latitude;
+                    document.getElementById('discLng').value = position.coords.longitude;
+
+                    executeNearbyQuery(position.coords.latitude, position.coords.longitude);
+                },
+                (error) => {
+                    console.warn(`Geolocation Error: ${error.message}`);
+                    statusTarget.textContent = 'Unable to fetch your location automatically. Please enter coordinates manually.';
+                    manualFallback.classList.remove('hidden');
+                }
+            );
+        }
+
+        async function executeNearbyQuery(lat, lng) {
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Nearby Locations...';
+                const res = await fetch(`${API_BASE}/locations/nearby?lat=${lat}&lng=${lng}&radius=5000`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+
+        async function testCategory() {
+            const cat = document.getElementById('discCat').value;
+
+            if (!cat) return alert('Enter a category (e.g., Restaurant)');
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Locations by Category...';
+                const res = await fetch(`${API_BASE}/locations/category/${encodeURIComponent(cat)}`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        async function testById() {
+            const id = document.getElementById('discId').value;
+
+            if (!id) return alert('Enter a Mongo or OSM ID');
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Fetching Location by ID...';
+                const res = await fetch(`${API_BASE}/locations/${encodeURIComponent(id)}`);
+                const data = await res.json();
+                logResponse(data);
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        function renderOSMResults(results) {
+            const container = document.getElementById('osmResultsList');
+            container.innerHTML = '<h3>Found Locations</h3>';
+
+            results.forEach(result => {
+                const div = document.createElement('div');
+                div.className = 'result-card';
+
+                // Evaluate Profile Link
+                const hasProfileBadge = result.hasAccessibilityProfile
+                    ? `<span class="badge verified">📍 Available to Review</span>`
+                    : `<span class="badge" style="background:var(--secondary); color:var(--text-light);">❌ Needs Accessibility Profile</span>`;
+
+                const actionHTML = result.hasAccessibilityProfile
+                    ? `<button style="width:auto; padding:5px 12px; font-size:0.85rem; border-radius:6px; background-color: var(--success); color: white;" 
+                            onclick="selectForReview('${result.osmId}', '${result.name.split(',')[0].replace(/'/g, "\\'")}')">
+                        Select for Review
+                       </button>
+                       <button style="width:auto; padding:5px 12px; font-size:0.85rem; border-radius:6px; background-color: var(--primary); color: white; margin-left: 5px;" 
+                            onclick="fetchReviews('${result.osmId}')">
+                        View Reviews
+                       </button>`
+                    : `<button style="width:auto; padding:5px 12px; font-size:0.85rem; border-radius:6px;" disabled class="secondary">
+                        Action Blocked
+                       </button>`;
+
+                div.innerHTML = `
+                ${hasProfileBadge}
+                <h4>${result.name.split(',')[0]}</h4>
+                <p>${result.name}</p>
+                <div class="result-actions">
+                    <small style="color:var(--text-light); font-family:monospace;">ID: ${result.osmId}</small>
+                    ${actionHTML}
+                </div>
+            `;
+                container.appendChild(div);
+            });
+        }
+
+        function selectForReview(osmId, name) {
+            document.getElementById('locName').value = name;
+            document.getElementById('osmId').value = osmId;
+            alert(`Selected ${name} for review. Now fill out the ratings.`);
+        }
+
+        async function fetchReviews(locationId) {
+            try {
+                currentViewedLocationId = locationId;
+                document.getElementById('jsonResponse').textContent = 'Fetching Reviews...';
+
+                const res = await fetch(`${API_BASE}/reviews/location/${locationId}`);
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok && data.data && data.data.userReviews) {
+                    loadedReviews = data.data.userReviews;
+                    renderReviewsList(loadedReviews);
+                } else if (res.status === 404) {
+                    loadedReviews = [];
+                    renderReviewsList([]);
+                } else {
+                    alert('Failed to fetch reviews: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        function genSelect(id, val, includeNa = true) {
+            let opts = '';
+            if (includeNa) opts += `<option value="0" ${val === 0 || !val ? 'selected' : ''}>N/A</option>`;
+            for (let i = 5; i >= 1; i--) {
+                opts += `<option value="${i}" ${val === i ? 'selected' : ''}>${i}</option>`;
+            }
+            return `<select id="${id}" style="padding: 2px; width: 50px;">${opts}</select>`;
+        }
+
+        function renderReviewsList(reviews) {
+            const container = document.getElementById('reviewsListContainer');
+            document.getElementById('reviewsListDisplay').classList.remove('hidden');
+
+            if (reviews.length === 0) {
+                container.innerHTML = '<p>No reviews yet. Be the first to review this location!</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            reviews.forEach(r => {
+                const div = document.createElement('div');
+                div.className = 'result-card';
+                div.style.marginBottom = '10px';
+
+                // Construct the author's real full name
+                const authorObj = r.userId;
+                const author = authorObj && authorObj.firstName ? `${authorObj.firstName} ${authorObj.lastName || ''}`.trim() : 'Anonymous User';
+
+                // Safely format the timestamp
+                const dateRaw = r.createdAt || r.updatedAt || new Date().toISOString();
+                const formattedDate = new Date(dateRaw).toLocaleDateString();
+
+                // Are we the owner of this review?
+                const authorId = authorObj ? (authorObj._id || authorObj.id) : null;
+                const isMyReview = currentUserId && authorId && (currentUserId.toString() === authorId.toString());
+
+                if (editingReviewId === r._id) {
+                    div.innerHTML = `
+                        <div style="background: var(--secondary); padding: 15px; border-radius: 8px; border: 1px solid var(--primary);">
+                            <h4 style="margin-top: 0; margin-bottom: 10px; color: var(--primary);">Editing Review</h4>
+                            
+                            <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; font-size: 0.85rem;">
+                                <label style="display:flex; flex-direction:column;"><strong>Overall ⭐</strong> ${genSelect('edit_row_overall', r.overallRating, false)}</label>
+                                <label style="display:flex; flex-direction:column;">♿ Wheelchair ${genSelect('edit_row_wc', r.categoryRatings && r.categoryRatings.wheelchair)}</label>
+                                <label style="display:flex; flex-direction:column;">👁 Visual ${genSelect('edit_row_vis', r.categoryRatings && r.categoryRatings.visual)}</label>
+                                <label style="display:flex; flex-direction:column;">👂 Hearing ${genSelect('edit_row_hear', r.categoryRatings && r.categoryRatings.hearing)}</label>
+                                <label style="display:flex; flex-direction:column;">🧠 Cognitive ${genSelect('edit_row_cog', r.categoryRatings && r.categoryRatings.cognitive)}</label>
+                            </div>
+
+                            <div style="margin-bottom: 15px;">
+                                <input type="text" id="edit_row_title" placeholder="Review Title" value="${r.review && r.review.title ? r.review.title : ''}" style="width: 100%; margin-bottom: 8px; padding: 8px; box-sizing: border-box; font-family: inherit;">
+                                <textarea id="edit_row_text" placeholder="Review Description/Text" style="width: 100%; padding: 8px; min-height: 60px; box-sizing: border-box; font-family: inherit;">${r.review && r.review.text ? r.review.text : ''}</textarea>
+                            </div>
+
+                            <div style="display: flex; gap: 10px;">
+                                <button onclick="saveInlineEdit('${r._id}')" style="width: auto; padding: 6px 15px; font-size: 0.85rem; background-color: var(--success); color: white;">Save Changes</button>
+                                <button onclick="cancelInlineEdit()" style="width: auto; padding: 6px 15px; font-size: 0.85rem; background-color: transparent; color: var(--danger); border: 1px solid var(--danger);">Cancel</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    let actionDivHTML = '';
+                    if (isMyReview) {
+                        actionDivHTML = `
+                            <div style="margin-top: 15px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; gap: 10px;">
+                                <button onclick="setInlineEdit('${r._id}')" style="width: auto; padding: 5px 12px; font-size: 0.8rem; background-color: #f59e0b; color: white;">Edit Review</button>
+                                <button onclick="inlineDeleteReview('${r._id}')" style="width: auto; padding: 5px 12px; font-size: 0.8rem; background-color: var(--danger); color: white;">Delete</button>
+                            </div>
+                        `;
+                    }
+
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <strong style="color: var(--primary); font-size: 0.95rem;">${author} ${isMyReview ? '(You)' : ''}</strong>
+                                <div style="font-size: 0.75rem; color: #9ca3af; margin-top: 2px;">Reviewed on ${formattedDate}</div>
+                            </div>
+                            <span class="badge" style="background-color: #f59e0b; margin:0;">⭐ ${r.overallRating} / 5</span>
+                        </div>
+                        ${r.review && r.review.title ? `<h4 style="margin: 10px 0 4px 0; font-size: 1rem;">${r.review.title}</h4>` : ''}
+                        ${r.review && r.review.text ? `<p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #4b5563; line-height: 1.4;">"${r.review.text}"</p>` : ''}
+                        
+                        <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <button onclick="toggleHelpful('${r._id}')" style="width: auto; padding: 4px 10px; font-size: 0.75rem; background-color: var(--secondary); color: var(--text);">
+                                👍 Helpful (${r.helpfulVotes || 0})
+                            </button>
+                            ${isMyReview ? `
+                                <div style="display:flex; gap:5px; align-items:center;">
+                                    <input type="file" id="photo_for_${r._id}" accept="image/*" style="font-size: 0.7rem; width: 120px;">
+                                    <button onclick="uploadReviewPhoto('${r._id}')" style="width: auto; padding: 4px 10px; font-size: 0.75rem; background-color: var(--success); color: white;">
+                                        Add Photo
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${r.review && r.review.photos && r.review.photos.length > 0 ? `
+                            <div style="margin-top: 10px; display: flex; gap: 5px; overflow-x: auto;">
+                                ${r.review.photos.map(p => `<img src="${API_BASE.replace('/api/v1', '')}${p}" style="height: 60px; border-radius: 4px; border: 1px solid var(--border);">`).join('')}
+                            </div>
+                        ` : ''}
+
+                        <div style="margin-top: 10px; font-size: 0.8rem; color: #6b7280; display:flex; gap:10px; background: var(--secondary); padding: 6px; border-radius: 4px; flex-wrap: wrap;">
+                            ${r.categoryRatings && r.categoryRatings.wheelchair ? `<span>♿ Wheelchair: ${r.categoryRatings.wheelchair}</span>` : ''}
+                            ${r.categoryRatings && r.categoryRatings.visual ? `<span>👁 Visual: ${r.categoryRatings.visual}</span>` : ''}
+                            ${r.categoryRatings && r.categoryRatings.hearing ? `<span>👂 Hearing: ${r.categoryRatings.hearing}</span>` : ''}
+                            ${r.categoryRatings && r.categoryRatings.cognitive ? `<span>🧠 Cognitive: ${r.categoryRatings.cognitive}</span>` : ''}
+                        </div>
+                        ${actionDivHTML}
+                    `;
+                }
+                container.appendChild(div);
+            });
+        }
+
+        function setInlineEdit(reviewId) {
+            editingReviewId = reviewId;
+            renderReviewsList(loadedReviews); // Trigger DOM rebuild into Edit Mode
+        }
+
+        function cancelInlineEdit() {
+            editingReviewId = null;
+            renderReviewsList(loadedReviews); // Revert to static view
+        }
+
+        async function saveInlineEdit(reviewId) {
+            const overallRating = parseInt(document.getElementById('edit_row_overall').value);
+            const catRating = {};
+            const wc = parseInt(document.getElementById('edit_row_wc').value);
+            const vis = parseInt(document.getElementById('edit_row_vis').value);
+            const hear = parseInt(document.getElementById('edit_row_hear').value);
+            const cog = parseInt(document.getElementById('edit_row_cog').value);
+
+            if (wc > 0) catRating.wheelchair = wc;
+            if (vis > 0) catRating.visual = vis;
+            if (hear > 0) catRating.hearing = hear;
+            if (cog > 0) catRating.cognitive = cog;
+
+            const payload = {
+                overallRating: overallRating,
+                categoryRatings: Object.keys(catRating).length > 0 ? catRating : undefined,
+                review: {
+                    title: document.getElementById('edit_row_title').value || undefined,
+                    text: document.getElementById('edit_row_text').value || undefined
+                }
+            };
+
+            // Delete empty review obj
+            if (!payload.review.title && !payload.review.text) delete payload.review;
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Updating Review via Inline Editor...';
+                const res = await fetch(`${API_BASE}/reviews/${reviewId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok) {
+                    alert('Review updated successfully!');
+                    editingReviewId = null;
+                    if (currentViewedLocationId) fetchReviews(currentViewedLocationId); // Refresh the list from backend
+                } else {
+                    alert('Failed to update review: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        function beginEditReview(reviewId) {
+            const r = loadedReviews.find(x => x._id === reviewId);
+            if (!r) return alert('Could not find review data in memory.');
+
+            document.getElementById('activeReviewId').value = reviewId;
+
+            // Auto-populate the form
+            document.getElementById('rateOverall').value = r.overallRating || 0;
+            document.getElementById('rateWheelchair').value = (r.categoryRatings && r.categoryRatings.wheelchair) ? r.categoryRatings.wheelchair : 0;
+            document.getElementById('rateVisual').value = (r.categoryRatings && r.categoryRatings.visual) ? r.categoryRatings.visual : 0;
+            document.getElementById('rateHearing').value = (r.categoryRatings && r.categoryRatings.hearing) ? r.categoryRatings.hearing : 0;
+            document.getElementById('rateCognitive').value = (r.categoryRatings && r.categoryRatings.cognitive) ? r.categoryRatings.cognitive : 0;
+
+            document.getElementById('reviewTitle').value = (r.review && r.review.title) ? r.review.title : '';
+            document.getElementById('reviewText').value = (r.review && r.review.text) ? r.review.text : '';
+
+            document.getElementById('manageReviewSection').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('manageReviewSection').offsetTop, behavior: 'smooth' });
+        }
+
+        async function inlineDeleteReview(reviewId) {
+            if (!confirm('Are you absolutely sure you want to permanently delete this review?')) return;
+
+            try {
+                // To reuse existing functionality cleanly!
+                document.getElementById('activeReviewId').value = reviewId;
+                await deleteReviewBtn(); // Run our exact delete standard
+
+                // Refresh list
+                if (currentViewedLocationId) {
+                    fetchReviews(currentViewedLocationId);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // --- STEP 2: POST REVIEW --- //
+        async function submitReview() {
+            if (!currentToken) return alert('You must login first!');
+
+            const locationId = document.getElementById('osmId').value;
+            if (!locationId) return alert('Please search and select a location from OSM first!');
+
+            const overallRating = parseInt(document.getElementById('rateOverall').value);
+
+            // Build Category Ratings safely avoiding 0/N-A
+            const catRating = {};
+            const wc = parseInt(document.getElementById('rateWheelchair').value);
+            const vis = parseInt(document.getElementById('rateVisual').value);
+            const hear = parseInt(document.getElementById('rateHearing').value);
+            const cog = parseInt(document.getElementById('rateCognitive').value);
+
+            if (wc > 0) catRating.wheelchair = wc;
+            if (vis > 0) catRating.visual = vis;
+            if (hear > 0) catRating.hearing = hear;
+            if (cog > 0) catRating.cognitive = cog;
+
+            const payload = {
+                locationId: locationId,
+                overallRating: overallRating,
+                categoryRatings: Object.keys(catRating).length > 0 ? catRating : undefined,
+                review: {
+                    title: document.getElementById('reviewTitle').value || undefined,
+                    text: document.getElementById('reviewText').value || undefined
+                }
+            };
+
+            // Remove empty review object if no title or text provided
+            if (!payload.review.title && !payload.review.text) {
+                delete payload.review;
+            }
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Sending Review Data...';
+
+                const res = await fetch(`${API_BASE}/reviews`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok) {
+                    // The newest review is the last one in the array
+                    const userReviews = data.data.userReviews;
+                    let myReview = null;
+                    if (userReviews && userReviews.length > 0) {
+                        myReview = userReviews[userReviews.length - 1];
+                        document.getElementById('activeReviewId').value = myReview._id;
+                        document.getElementById('manageReviewSection').classList.remove('hidden');
+                    }
+
+                    // AUTO-UPLOAD PHOTO if selected
+                    const photoInput = document.getElementById('reviewPhotoSubmit');
+                    if (photoInput && photoInput.files.length > 0 && myReview) {
+                        try {
+                            document.getElementById('jsonResponse').textContent += '\n\nAutomatically uploading attached photo...';
+                            await uploadReviewPhoto(myReview._id, photoInput.files[0]);
+                            alert('Review and photo successfully posted!');
+                        } catch (photoErr) {
+                            alert('Review posted, but photo upload failed. See console.');
+                        }
+                    } else {
+                        alert('Review successfully posted!');
+                    }
+
+                    displaySuccess(data.data);
+                } else {
+                    alert('Review application failed: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        /**
+         * Modular upload function used by both manual and automated flows
+         */
+        async function uploadReviewPhoto(reviewId, fileOverride = null) {
+            if (!currentToken) return alert('Login first!');
+            if (!reviewId) return alert('Review ID is missing. Cannot upload photo.');
+
+            const fileInput = fileOverride ? null : document.getElementById(`photo_for_${reviewId}`);
+            const file = fileOverride || (fileInput ? fileInput.files[0] : null);
+
+            if (!file) return alert('Select a file first');
+
+            const formData = new FormData();
+            formData.append('photo', file);
+
+            const token = currentToken.trim();
+            const uploadUrl = `${API_BASE}/reviews/${encodeURIComponent(reviewId)}/photos`;
+            console.log('Uploading to:', uploadUrl);
+            console.log('Token (trimmed) exists:', !!token);
+
+            try {
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (currentViewedLocationId) fetchReviews(currentViewedLocationId);
+                    return data;
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (err) {
+                console.error('Review Photo Upload Error:', err);
+                console.error('Error Details:', {
+                    message: err.message,
+                    name: err.name,
+                    stack: err.stack
+                });
+                throw err;
+            }
+        }
+
+        // --- STEP 3: MANAGE REVIEW --- //
+        async function updateReviewBtn() {
+            if (!currentToken) return alert('You must login first!');
+
+            const reviewId = document.getElementById('activeReviewId').value;
+            if (!reviewId) return alert('No active review ID found!');
+
+            const overallRating = parseInt(document.getElementById('rateOverall').value);
+
+            const catRating = {};
+            const wc = parseInt(document.getElementById('rateWheelchair').value);
+            const vis = parseInt(document.getElementById('rateVisual').value);
+            const hear = parseInt(document.getElementById('rateHearing').value);
+            const cog = parseInt(document.getElementById('rateCognitive').value);
+
+            if (wc > 0) catRating.wheelchair = wc;
+            if (vis > 0) catRating.visual = vis;
+            if (hear > 0) catRating.hearing = hear;
+            if (cog > 0) catRating.cognitive = cog;
+
+            const payload = {
+                overallRating: overallRating,
+                categoryRatings: Object.keys(catRating).length > 0 ? catRating : undefined,
+                review: {
+                    title: document.getElementById('reviewTitle').value || undefined,
+                    text: document.getElementById('reviewText').value || undefined
+                }
+            };
+
+            if (!payload.review.title && !payload.review.text) {
+                delete payload.review;
+            }
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Sending Update Data...';
+
+                const res = await fetch(`${API_BASE}/reviews/${reviewId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok) {
+                    alert('Review successfully updated!');
+                    displaySuccess(data.data);
+                } else {
+                    alert('Update failed: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        async function deleteReviewBtn() {
+            if (!currentToken) return alert('You must login first!');
+
+            const reviewId = document.getElementById('activeReviewId').value;
+            if (!reviewId) return alert('No active review ID found!');
+
+            if (!confirm('Are you sure you want to permanently delete your review?')) return;
+
+            try {
+                document.getElementById('jsonResponse').textContent = 'Sending Delete Request...';
+
+                const res = await fetch(`${API_BASE}/reviews/${reviewId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+
+                const data = await res.json();
+                logResponse(data);
+
+                if (res.ok) {
+                    alert('Review successfully deleted!');
+                    document.getElementById('manageReviewSection').classList.add('hidden');
+                    document.getElementById('activeReviewId').value = '';
+                    displaySuccess(data.data);
+                } else {
+                    alert('Deletion failed: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection to server failed.');
+            }
+        }
+
+        function displaySuccess(locationDoc) {
+            document.getElementById('searchResultsDisplay').classList.add('hidden');
+            document.getElementById('reviewDisplay').classList.remove('hidden');
+
+            const score = locationDoc.ratings?.overall?.average?.toFixed(1) || 'N/A';
+            const total = locationDoc.totalReviews || 0;
+
+            document.getElementById('reviewDetails').innerHTML = `
+            <h2>${locationDoc.locationName}</h2>
+            <span class="badge verified">Global Average Rating: ${score}/5 ✨</span>
+            <span class="badge">Total Reviews Saved: ${total}</span>
+            <p><strong>Database ID:</strong> ${locationDoc._id}</p>
+            ${locationDoc.photos && locationDoc.photos.length > 0 ? `
+                <div style="margin-top: 15px;">
+                    <strong>Photos (${locationDoc.photos.length}):</strong>
+                    <div style="display: flex; gap: 10px; overflow-x: auto; padding: 5px 0;">
+                        ${locationDoc.photos.map(p => `<img src="${API_BASE.replace('/api/v1', '')}${p.url}" style="height: 100px; border-radius: 8px; border: 1px solid var(--border);">`).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            <p style="margin-top: 10px;"><em>The location profile was correctly retrieved or created, and the review logic cascaded down effectively. Check the JSON response below for the full structure.</em></p>
+        `;
+        }
+
+        // --- NEW FEATURES --- //
+        async function quickAdd() {
+            if (!currentToken) return alert('Login first!');
+            const payload = {
+                locationName: document.getElementById('qaName').value,
+                category: document.getElementById('qaCat').value,
+                address: document.getElementById('qaAddr').value,
+                coordinates: {
+                    lat: parseFloat(document.getElementById('qaLat').value),
+                    lng: parseFloat(document.getElementById('qaLng').value)
+                }
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/locations/quick-add`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                logResponse(data);
+                if (res.ok) {
+                    alert('Location quick-added!');
+                    selectForReview(data.data._id, data.data.locationName);
+                } else {
+                    alert('Failed: ' + data.message);
+                }
+            } catch (err) { alert('Error connect to API'); }
+        }
+
+
+        async function toggleHelpful(reviewId) {
+            if (!currentToken) return alert('Login first!');
+            try {
+                const res = await fetch(`${API_BASE}/reviews/${reviewId}/helpful`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const data = await res.json();
+                logResponse(data);
+                if (res.ok) {
+                    if (currentViewedLocationId) fetchReviews(currentViewedLocationId);
+                } else {
+                    alert('Voting failed: ' + data.message);
+                }
+            } catch (err) { alert('Error connect to API'); }
+        }
+
+    </script>
+</body>
+
+</html>
