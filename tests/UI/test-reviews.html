@@ -269,6 +269,35 @@
             </div>
             <button onclick="searchOSM()">Search Locations</button>
 
+            <!-- Step 1.5: Quick Add -->
+            <div style="margin-top: 15px; padding: 15px; border: 1px dashed var(--primary); border-radius: 8px;">
+                <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 10px;">Quick Add New Location</h3>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="qaName" placeholder="e.g. My New Shop">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" id="qaCat" placeholder="Restaurant">
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="qaAddr" placeholder="123 Main St">
+                </div>
+                <div class="row-group">
+                    <div class="form-group">
+                        <label>Lat</label>
+                        <input type="number" step="any" id="qaLat">
+                    </div>
+                    <div class="form-group">
+                        <label>Lng</label>
+                        <input type="number" step="any" id="qaLng">
+                    </div>
+                </div>
+                <button onclick="quickAdd()" style="background-color: var(--secondary); color: var(--primary);">Quick
+                    Add Location</button>
+            </div>
+
             <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
 
             <!-- Step 2: Map Discovery -->
@@ -403,8 +432,16 @@
                     <textarea id="reviewText" placeholder="Share your experience navigating here..."></textarea>
                 </div>
 
-                <button type="button" onclick="submitReview()" style="margin-top: 10px;">Submit Review</button>
+                <div class="form-group"
+                    style="margin-top: 15px; padding: 10px; background: var(--secondary); border-radius: 8px;">
+                    <label>Attach Photo (Optional)</label>
+                    <input type="file" id="reviewPhotoSubmit" accept="image/*">
+                </div>
+
+                <button type="button" onclick="submitReview()" style="margin-top: 10px;">Submit Review & Upload
+                    Photo</button>
             </form>
+
 
             <div id="manageReviewSection" class="hidden">
                 <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
@@ -773,6 +810,26 @@
                         </div>
                         ${r.review && r.review.title ? `<h4 style="margin: 10px 0 4px 0; font-size: 1rem;">${r.review.title}</h4>` : ''}
                         ${r.review && r.review.text ? `<p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #4b5563; line-height: 1.4;">"${r.review.text}"</p>` : ''}
+                        
+                        <div style="margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <button onclick="toggleHelpful('${r._id}')" style="width: auto; padding: 4px 10px; font-size: 0.75rem; background-color: var(--secondary); color: var(--text);">
+                                👍 Helpful (${r.helpfulVotes || 0})
+                            </button>
+                            ${isMyReview ? `
+                                <div style="display:flex; gap:5px; align-items:center;">
+                                    <input type="file" id="photo_for_${r._id}" accept="image/*" style="font-size: 0.7rem; width: 120px;">
+                                    <button onclick="uploadReviewPhoto('${r._id}')" style="width: auto; padding: 4px 10px; font-size: 0.75rem; background-color: var(--success); color: white;">
+                                        Add Photo
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        ${r.review && r.review.photos && r.review.photos.length > 0 ? `
+                            <div style="margin-top: 10px; display: flex; gap: 5px; overflow-x: auto;">
+                                ${r.review.photos.map(p => `<img src="${API_BASE.replace('/api/v1', '')}${p}" style="height: 60px; border-radius: 4px; border: 1px solid var(--border);">`).join('')}
+                            </div>
+                        ` : ''}
+
                         <div style="margin-top: 10px; font-size: 0.8rem; color: #6b7280; display:flex; gap:10px; background: var(--secondary); padding: 6px; border-radius: 4px; flex-wrap: wrap;">
                             ${r.categoryRatings && r.categoryRatings.wheelchair ? `<span>♿ Wheelchair: ${r.categoryRatings.wheelchair}</span>` : ''}
                             ${r.categoryRatings && r.categoryRatings.visual ? `<span>👁 Visual: ${r.categoryRatings.visual}</span>` : ''}
@@ -937,14 +994,27 @@
                 logResponse(data);
 
                 if (res.ok) {
-                    alert('Review successfully posted!');
-
                     // The newest review is the last one in the array
                     const userReviews = data.data.userReviews;
+                    let myReview = null;
                     if (userReviews && userReviews.length > 0) {
-                        const myReview = userReviews[userReviews.length - 1];
+                        myReview = userReviews[userReviews.length - 1];
                         document.getElementById('activeReviewId').value = myReview._id;
                         document.getElementById('manageReviewSection').classList.remove('hidden');
+                    }
+
+                    // AUTO-UPLOAD PHOTO if selected
+                    const photoInput = document.getElementById('reviewPhotoSubmit');
+                    if (photoInput && photoInput.files.length > 0 && myReview) {
+                        try {
+                            document.getElementById('jsonResponse').textContent += '\n\nAutomatically uploading attached photo...';
+                            await uploadReviewPhoto(myReview._id, photoInput.files[0]);
+                            alert('Review and photo successfully posted!');
+                        } catch (photoErr) {
+                            alert('Review posted, but photo upload failed. See console.');
+                        }
+                    } else {
+                        alert('Review successfully posted!');
                     }
 
                     displaySuccess(data.data);
@@ -954,6 +1024,51 @@
             } catch (err) {
                 console.error(err);
                 alert('Connection to server failed.');
+            }
+        }
+
+        /**
+         * Modular upload function used by both manual and automated flows
+         */
+        async function uploadReviewPhoto(reviewId, fileOverride = null) {
+            if (!currentToken) return alert('Login first!');
+            if (!reviewId) return alert('Review ID is missing. Cannot upload photo.');
+
+            const fileInput = fileOverride ? null : document.getElementById(`photo_for_${reviewId}`);
+            const file = fileOverride || (fileInput ? fileInput.files[0] : null);
+
+            if (!file) return alert('Select a file first');
+
+            const formData = new FormData();
+            formData.append('photo', file);
+
+            const token = currentToken.trim();
+            const uploadUrl = `${API_BASE}/reviews/${encodeURIComponent(reviewId)}/photos`;
+            console.log('Uploading to:', uploadUrl);
+            console.log('Token (trimmed) exists:', !!token);
+
+            try {
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (currentViewedLocationId) fetchReviews(currentViewedLocationId);
+                    return data;
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (err) {
+                console.error('Review Photo Upload Error:', err);
+                console.error('Error Details:', {
+                    message: err.message,
+                    name: err.name,
+                    stack: err.stack
+                });
+                throw err;
             }
         }
 
@@ -1064,8 +1179,67 @@
             <span class="badge verified">Global Average Rating: ${score}/5 ✨</span>
             <span class="badge">Total Reviews Saved: ${total}</span>
             <p><strong>Database ID:</strong> ${locationDoc._id}</p>
+            ${locationDoc.photos && locationDoc.photos.length > 0 ? `
+                <div style="margin-top: 15px;">
+                    <strong>Photos (${locationDoc.photos.length}):</strong>
+                    <div style="display: flex; gap: 10px; overflow-x: auto; padding: 5px 0;">
+                        ${locationDoc.photos.map(p => `<img src="${API_BASE.replace('/api/v1', '')}${p.url}" style="height: 100px; border-radius: 8px; border: 1px solid var(--border);">`).join('')}
+                    </div>
+                </div>
+            ` : ''}
             <p style="margin-top: 10px;"><em>The location profile was correctly retrieved or created, and the review logic cascaded down effectively. Check the JSON response below for the full structure.</em></p>
         `;
+        }
+
+        // --- NEW FEATURES --- //
+        async function quickAdd() {
+            if (!currentToken) return alert('Login first!');
+            const payload = {
+                locationName: document.getElementById('qaName').value,
+                category: document.getElementById('qaCat').value,
+                address: document.getElementById('qaAddr').value,
+                coordinates: {
+                    lat: parseFloat(document.getElementById('qaLat').value),
+                    lng: parseFloat(document.getElementById('qaLng').value)
+                }
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/locations/quick-add`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                logResponse(data);
+                if (res.ok) {
+                    alert('Location quick-added!');
+                    selectForReview(data.data._id, data.data.locationName);
+                } else {
+                    alert('Failed: ' + data.message);
+                }
+            } catch (err) { alert('Error connect to API'); }
+        }
+
+
+        async function toggleHelpful(reviewId) {
+            if (!currentToken) return alert('Login first!');
+            try {
+                const res = await fetch(`${API_BASE}/reviews/${reviewId}/helpful`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                const data = await res.json();
+                logResponse(data);
+                if (res.ok) {
+                    if (currentViewedLocationId) fetchReviews(currentViewedLocationId);
+                } else {
+                    alert('Voting failed: ' + data.message);
+                }
+            } catch (err) { alert('Error connect to API'); }
         }
 
     </script>

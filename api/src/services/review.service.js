@@ -1,6 +1,8 @@
 const LocationReview = require('../models/LocationReview');
 const openStreetMapService = require('./openStreetMap.service');
 const mongoose = require('mongoose');
+const { uploadFile } = require('../config/gridfs');
+const AppError = require('../utils/AppError');
 
 class ReviewService {
     /**
@@ -235,6 +237,64 @@ class ReviewService {
 
         const location = await LocationReview.findOne(query).populate('userReviews.userId', 'firstName lastName role');
         return location;
+    }
+
+    /**
+     * Toggle helpful vote on a specific review
+     * @param {string} reviewId - The sub-document review ID
+     * @param {string} userId - The user toggling the vote
+     */
+    async toggleHelpful(reviewId, userId) {
+        // In the current schema, helpfulVotes is just a Number in the subdocument.
+        // For a robust system, we should track WHO voted to prevent duplicates,
+        // but following the current simple 'helpfulVotes: Number' implementation for Component 2.
+
+        const location = await LocationReview.findOne({ 'userReviews._id': reviewId });
+        if (!location) throw new AppError('Review not found', 404);
+
+        const review = location.userReviews.id(reviewId);
+
+        // Simple increment logic for now
+        review.helpfulVotes = (review.helpfulVotes || 0) + 1;
+
+        await location.save();
+        return { helpfulVotes: review.helpfulVotes };
+    }
+
+    /**
+     * Upload a photo for a specific review
+     * @param {string} reviewId - The sub-document review ID
+     * @param {string} userId - The user uploading the photo
+     * @param {Object} file - Multer file object
+     */
+    async uploadReviewPhoto(reviewId, userId, file) {
+        const location = await LocationReview.findOne({ 'userReviews._id': reviewId });
+        if (!location) throw new AppError('Review not found', 404);
+
+        const review = location.userReviews.id(reviewId);
+
+        // Authorization check
+        if (review.userId.toString() !== userId.toString()) {
+            throw new AppError('You are not authorized to add photos to this review', 403);
+        }
+
+        const filename = `review-${reviewId}-${Date.now()}.${file.mimetype.split('/')[1]}`;
+        const result = await uploadFile(filename, file.buffer, {
+            mimeType: file.mimetype,
+            uploadedBy: userId.toString(),
+            reviewId: reviewId.toString(),
+            type: 'review_photo'
+        });
+
+        const photoUrl = `/api/v1/locations/photos/${result.fileId}`;
+
+        if (!review.review) review.review = {};
+        if (!review.review.photos) review.review.photos = [];
+
+        review.review.photos.push(photoUrl);
+
+        await location.save();
+        return review;
     }
 }
 

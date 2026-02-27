@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const locationController = require('../controllers/location.controller');
+const { protect } = require('../middleware/auth');
+const upload = require('../config/multer');
 
 /**
  * @swagger
@@ -110,5 +112,93 @@ router.get('/category/:cat', locationController.getLocationsByCategory);
  *         description: Internal Server Error
  */
 router.get('/:id', locationController.getLocationById);
+
+/**
+ * @swagger
+ * /api/v1/locations/{id}/photos:
+ *   post:
+ *     summary: Upload photo for a location
+ *     tags: [Locations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               photo:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Photo uploaded successfully
+ */
+router.post(
+    '/:id/photos',
+    protect,
+    (req, res, next) => {
+        upload.single('photo')(req, res, (err) => {
+            if (err) return next(err);
+            next();
+        });
+    },
+    locationController.uploadLocationPhoto
+);
+
+/**
+ * @swagger
+ * /api/v1/locations/photos/{fileId}:
+ *   get:
+ *     summary: Retrieve location photo stream
+ *     tags: [Locations]
+ *     parameters:
+ *       - in: path
+ *         name: fileId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Photo stream
+ */
+router.get('/photos/:fileId', locationController.getPhoto);
+
+/**
+ * @swagger
+ * /api/v1/locations/quick-add:
+ *   post:
+ *     summary: Quick Add Location
+ *     tags: [Locations]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [locationName, category, coordinates]
+ *             properties:
+ *               locationName: { type: string }
+ *               category: { type: string }
+ *               address: { type: string }
+ *               osmId: { type: string }
+ *               coordinates:
+ *                 type: object
+ *                 properties:
+ *                   lat: { type: number }
+ *                   lng: { type: number }
+ *     responses:
+ *       201:
+ *         description: Location added successfully
+ */
+router.post('/quick-add', protect, locationController.quickAddLocation);
 
 module.exports = router;

@@ -4,6 +4,7 @@ const reviewController = require('../controllers/review.controller');
 const { protect } = require('../middleware/auth');
 const { validateReview } = require('../validator/review.validator');
 const { validationResult } = require('express-validator');
+const upload = require('../config/multer');
 
 const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
@@ -184,6 +185,65 @@ router.delete(
 router.get(
     '/location/:locationId',
     reviewController.getLocationReviews
+);
+
+/**
+ * @swagger
+ * /api/v1/reviews/{id}/helpful:
+ *   patch:
+ *     summary: Toggle helpful vote for a review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Vote recorded
+ */
+router.patch('/:id/helpful', protect, reviewController.toggleHelpful);
+
+/**
+ * @swagger
+ * /api/v1/reviews/{id}/photos:
+ *   post:
+ *     summary: Upload photo for a specific review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               photo:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Photo uploaded successfully
+ */
+router.post(
+    '/:id/photos',
+    protect,
+    (req, res, next) => {
+        upload.single('photo')(req, res, (err) => {
+            if (err) return next(err);
+            next();
+        });
+    },
+    reviewController.uploadReviewPhoto
 );
 
 module.exports = router;
