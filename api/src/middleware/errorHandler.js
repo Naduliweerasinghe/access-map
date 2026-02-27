@@ -48,7 +48,7 @@ module.exports = (err, req, res, next) => {
   const statusCode = error.statusCode || 500;
   const response = {
     success: false,
-    message: "Action failed",
+    message: error.isOperational ? error.message : "Action failed",
     error: error.message || "Internal Server Error",
   };
 
