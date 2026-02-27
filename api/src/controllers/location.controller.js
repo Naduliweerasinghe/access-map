@@ -1,5 +1,7 @@
-const LocationReview = require('../models/LocationReview');
+'use strict';
+
 const mongoose = require('mongoose');
+const LocationReview = require('../models/LocationReview');
 const locationService = require('../services/location.service');
 
 /**
@@ -7,54 +9,42 @@ const locationService = require('../services/location.service');
  * @desc    Search existing locations by name or category
  * @access  Public
  */
-exports.searchLocations = async (req, res) => {
+exports.searchLocations = async (req, res, next) => {
     try {
         const { q } = req.query;
         let dbQuery = {};
-
+        let query = {};
         if (q) {
-            // Partial regex match for search-as-you-type friendliness
-            dbQuery = { locationName: { $regex: q, $options: 'i' } };
+            query.locationName = new RegExp(q, 'i');
         }
 
-        // Limit to 50 results to avoid massive over-fetching
-        const locations = await LocationReview.find(dbQuery)
-            .select('-userReviews') // Don't fetch potentially thousands of embedded reviews for a simple search map
-            .limit(50)
-            .sort({ 'ratings.overall.average': -1 }) // Sort by highest rated
-            .lean();
-
+        const locations = await LocationReview.find(query).limit(20);
         res.status(200).json({
             success: true,
             count: locations.length,
             data: locations
         });
-
     } catch (error) {
-        console.error('Error searching locations:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while searching locations',
-            error: error.message
-        });
+        next(error);
     }
 };
 
 /**
  * @route   GET /api/v1/locations/nearby
- * @desc    Get nearby locations based on coordinates
- * @access  Public
+ * @desc    Find locations within a radius of lat/lng coordinates.
  */
-exports.getNearbyLocations = async (req, res) => {
+exports.getNearbyLocations = async (req, res, next) => {
     try {
-        const { lat, lng, radius = 5000 } = req.query; // Default radius: 5km
+        const { lat, lng, radius } = req.query;
 
         if (!lat || !lng) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide both lat and lng coordinates'
+                message: 'Latitude and Longitude are required for nearby search'
             });
         }
+
+        const rad = parseInt(radius) || 5000; // Default 5km
 
         const locations = await LocationReview.find({
             coordinates: {
@@ -63,148 +53,15 @@ exports.getNearbyLocations = async (req, res) => {
                         type: 'Point',
                         coordinates: [parseFloat(lng), parseFloat(lat)]
                     },
-                    $maxDistance: parseInt(radius)
+                    $maxDistance: rad
                 }
             }
-        })
-            .select('-userReviews')
-            .limit(50)
-            .lean();
+        });
 
         res.status(200).json({
             success: true,
             count: locations.length,
             data: locations
-        });
-
-    } catch (error) {
-        console.error('Error fetching nearby locations:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching nearby locations',
-            error: error.message
-        });
-    }
-};
-
-/**
- * @route   GET /api/v1/locations/category/:cat
- * @desc    Browse locations by category
- * @access  Public
- */
-exports.getLocationsByCategory = async (req, res) => {
-    try {
-        const { cat } = req.params;
-
-        const locations = await LocationReview.find({
-            category: { $regex: new RegExp(`^${cat}$`, 'i') }
-        })
-            .select('-userReviews')
-            .sort({ 'ratings.overall.average': -1 })
-            .limit(50)
-            .lean();
-
-        res.status(200).json({
-            success: true,
-            count: locations.length,
-            data: locations
-        });
-
-    } catch (error) {
-        console.error('Error fetching locations by category:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching locations by category',
-            error: error.message
-        });
-    }
-};
-
-/**
- * @route   GET /api/v1/locations/:id
- * @desc    Get basic info for a specific location
- * @access  Public
- */
-exports.getLocationById = async (req, res) => {
-    try {
-        const { id } = req.params;
-        let query = {};
-
-        if (mongoose.Types.ObjectId.isValid(id)) {
-            query = { _id: id };
-        } else {
-            query = { osmId: id };
-        }
-
-        const location = await LocationReview.findOne(query).select('-userReviews').lean();
-
-        if (!location) {
-            return res.status(404).json({
-                success: false,
-                message: 'Location not found'
-            });
-        }
-
-        res.status(200).json({
-            success: true,
-            data: location
-        });
-
-    } catch (error) {
-        console.error('Error fetching location by ID:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Server error while fetching location',
-            error: error.message
-        });
-    }
-};
-
-/**
- * @route   POST /api/v1/locations/:id/photos
- * @desc    Upload a photo for a location
- * @access  Private
- */
-exports.uploadLocationPhoto = async (req, res) => {
-    try {
-        if (!req.file) {
-            return res.status(400).json({ success: false, message: 'Please upload a file' });
-        }
-
-        const location = await locationService.uploadLocationPhoto(req.user._id, req.params.id, req.file);
-
-        res.status(200).json({
-            success: true,
-            message: 'Photo uploaded successfully',
-            data: location
-        });
-
-    } catch (error) {
-        console.error('Error uploading location photo:', error);
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.message || 'Server error while uploading photo'
-        });
-    }
-};
-
-/**
- * @route   GET /api/v1/locations/photos/:fileId
- * @desc    Retrieve a location photo stream
- * @access  Public
- */
-exports.getPhoto = async (req, res, next) => {
-    try {
-        const fileObj = await locationService.getPhoto(req.params.fileId);
-
-        res.set("Access-Control-Allow-Origin", "*");
-        res.set("Access-Control-Allow-Methods", "GET");
-        res.set("Content-Type", fileObj.mimeType || "image/jpeg");
-        res.set("Cache-Control", "public, max-age=31536000"); // 1 year
-
-        fileObj.stream.pipe(res).on("error", (err) => {
-            console.error("Stream pipe error:", err);
-            next(err);
         });
     } catch (error) {
         next(error);
@@ -212,25 +69,105 @@ exports.getPhoto = async (req, res, next) => {
 };
 
 /**
- * @route   POST /api/v1/locations/quick-add
- * @desc    Quick add a location with minimal info
- * @access  Private
+ * @route   GET /api/v1/locations/category/:cat
  */
-exports.quickAddLocation = async (req, res) => {
+exports.getLocationsByCategory = async (req, res, next) => {
     try {
-        const location = await locationService.quickAddLocation(req.user._id, req.body);
+        const category = req.params.cat;
+        const locations = await LocationReview.find({
+            category: new RegExp(`^${category}$`, 'i')
+        });
 
-        res.status(201).json({
+        res.status(200).json({
             success: true,
-            message: 'Location added successfully',
+            count: locations.length,
+            data: locations
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   GET /api/v1/locations/:id
+ * @desc    Get details for a location by Mongo ID or OSM ID.
+ */
+exports.getLocationById = async (req, res, next) => {
+    try {
+        const id = req.params.id;
+        let location = await LocationReview.findOne({
+            $or: [
+                mongoose.Types.ObjectId.isValid(id) ? { _id: id } : null,
+                { osmId: id }
+            ].filter(v => v !== null)
+        });
+
+        if (!location) {
+            return res.status(404).json({
+                success: false,
+                message: 'Location not found in database'
+            });
+        }
+
+        res.status(200).json({
+            success: true,
             data: location
         });
-
     } catch (error) {
-        console.error('Error quick-adding location:', error);
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.message || 'Server error while adding location'
+        next(error);
+    }
+};
+
+/**
+ * @route   POST /api/v1/locations/:id/photos
+ */
+exports.uploadLocationPhoto = async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'Please upload a photo' });
+        }
+
+        const location = await locationService.uploadLocationPhoto(
+            req.user._id,
+            req.params.id,
+            req.file
+        );
+
+        res.status(200).json({
+            success: true,
+            message: 'Photo uploaded successfully',
+            data: location
         });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   GET /api/v1/locations/photos/:fileId
+ */
+exports.getPhoto = async (req, res, next) => {
+    try {
+        const fileObj = await locationService.getPhoto(req.params.fileId);
+        res.set('Content-Type', fileObj.mimeType);
+        fileObj.stream.pipe(res);
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   POST /api/v1/locations/quick-add
+ */
+exports.quickAddLocation = async (req, res, next) => {
+    try {
+        const location = await locationService.quickAddLocation(req.user._id, req.body);
+        res.status(201).json({
+            success: true,
+            message: 'Location quick-added',
+            data: location
+        });
+    } catch (error) {
+        next(error);
     }
 };

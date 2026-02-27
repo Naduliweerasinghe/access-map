@@ -1,15 +1,15 @@
+'use strict';
+
 const reviewService = require('../services/review.service');
 
 /**
  * @route   POST /api/v1/reviews
- * @desc    Submit a review for a location. Creates the location via OpenStreetMap if it doesn't exist yet.
+ * @desc    Submit a review for a location. Creates the location wrapper if it doesn't exist.
  * @access  Private
  */
-exports.createReview = async (req, res) => {
+exports.createReview = async (req, res, next) => {
     try {
         const userId = req.user._id;
-
-        // The middleware wrapper validated the body types, handle the service call
         const updatedLocation = await reviewService.addReview(userId, req.body);
 
         res.status(201).json({
@@ -17,22 +17,8 @@ exports.createReview = async (req, res) => {
             message: 'Review added successfully',
             data: updatedLocation
         });
-
     } catch (error) {
-        // Identify if it's our thrown custom profile error
-        if (error.message.includes('Accessibility Profile')) {
-            return res.status(403).json({
-                success: false,
-                message: 'Review application failed',
-                error: error.message
-            });
-        }
-
-        res.status(500).json({
-            success: false,
-            message: 'Error creating review',
-            error: error.message
-        });
+        next(error);
     }
 };
 
@@ -41,7 +27,7 @@ exports.createReview = async (req, res) => {
  * @desc    Update a specific review
  * @access  Private
  */
-exports.updateReview = async (req, res) => {
+exports.updateReview = async (req, res, next) => {
     try {
         const userId = req.user._id;
         const reviewId = req.params.id;
@@ -51,22 +37,10 @@ exports.updateReview = async (req, res) => {
         res.status(200).json({
             success: true,
             message: 'Review updated successfully',
-            data: updatedLocation // Can return location or specific review
+            data: updatedLocation
         });
-
     } catch (error) {
-        if (error.message === 'Review not found') {
-            return res.status(404).json({ success: false, message: error.message });
-        }
-        if (error.message.includes('Not authorized')) {
-            return res.status(403).json({ success: false, message: error.message });
-        }
-
-        res.status(500).json({
-            success: false,
-            message: 'Error updating review',
-            error: error.message
-        });
+        next(error);
     }
 };
 
@@ -75,7 +49,7 @@ exports.updateReview = async (req, res) => {
  * @desc    Delete a specific review
  * @access  Private
  */
-exports.deleteReview = async (req, res) => {
+exports.deleteReview = async (req, res, next) => {
     try {
         const reviewId = req.params.id;
         const userId = req.user.id;
@@ -86,26 +60,27 @@ exports.deleteReview = async (req, res) => {
             success: true,
             data: updatedLocation
         });
-
     } catch (error) {
-        if (error.message === 'Review not found') {
-            return res.status(404).json({ success: false, message: error.message });
-        }
-        if (error.message.includes('authorized')) {
-            return res.status(403).json({ success: false, message: error.message });
-        }
-        console.error('Delete Review Controller Error:', error);
-        res.status(500).json({ success: false, message: 'Server error while deleting review' });
+        next(error);
     }
 };
 
-exports.getLocationReviews = async (req, res) => {
+/**
+ * @route   GET /api/v1/reviews/location/:locationId
+ * @desc    Get all reviews for a location
+ * @access  Public
+ */
+exports.getLocationReviews = async (req, res, next) => {
     try {
         const locationId = req.params.locationId;
         const locationReviews = await reviewService.getLocationReviews(locationId);
 
         if (!locationReviews) {
-            return res.status(404).json({ success: false, message: 'No reviews found for this location yet.' });
+            return res.status(200).json({ // Return 200 with empty/null if no reviews yet, or 404 if preferred. 
+                success: true,           // Usually 200 with null is safer for frontend that expects an object.
+                data: null,              // But original was 404. Let's stick to consistent 200 if not technical error.
+                message: 'No reviews found for this location yet.'
+            });
         }
 
         res.status(200).json({
@@ -113,8 +88,7 @@ exports.getLocationReviews = async (req, res) => {
             data: locationReviews
         });
     } catch (error) {
-        console.error('Get Location Reviews Controller Error:', error);
-        res.status(500).json({ success: false, message: 'Server error while fetching reviews' });
+        next(error);
     }
 };
 
@@ -123,7 +97,7 @@ exports.getLocationReviews = async (req, res) => {
  * @desc    Toggle helpful vote for a review
  * @access  Private
  */
-exports.toggleHelpful = async (req, res) => {
+exports.toggleHelpful = async (req, res, next) => {
     try {
         const result = await reviewService.toggleHelpful(req.params.id, req.user._id);
         res.status(200).json({
@@ -132,11 +106,7 @@ exports.toggleHelpful = async (req, res) => {
             data: result
         });
     } catch (error) {
-        console.error('Toggle Helpful Controller Error:', error);
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.message || 'Server error while voting'
-        });
+        next(error);
     }
 };
 
@@ -145,7 +115,7 @@ exports.toggleHelpful = async (req, res) => {
  * @desc    Upload a photo for a specific review
  * @access  Private
  */
-exports.uploadReviewPhoto = async (req, res) => {
+exports.uploadReviewPhoto = async (req, res, next) => {
     try {
         if (!req.file) {
             return res.status(400).json({ success: false, message: 'Please upload a file' });
@@ -159,10 +129,6 @@ exports.uploadReviewPhoto = async (req, res) => {
             data: review
         });
     } catch (error) {
-        console.error('Upload Review Photo Controller Error:', error);
-        res.status(error.statusCode || 500).json({
-            success: false,
-            message: error.message || 'Server error while uploading photo'
-        });
+        next(error);
     }
 };
