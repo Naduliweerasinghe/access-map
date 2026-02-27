@@ -102,3 +102,17 @@ exports.reviewClaim = handle(async (req, res) => {
     const claim = await accessibilityService.reviewClaim(req.params.claimId, req.body, req.user);
     res.status(200).json({ success: true, message: `Claim successfully ${req.body.status}`, data: claim });
 });
+
+// ─────────────────────────────────────────────
+// ADMIN — PROFILES
+// ─────────────────────────────────────────────
+
+exports.getAllProfiles = handle(async (req, res) => {
+    const result = await accessibilityService.getAllProfiles(req.query);
+    res.status(200).json({ success: true, ...result });
+});
+
+exports.deleteProfile = handle(async (req, res) => {
+    const result = await accessibilityService.deleteProfile(req.params.id);
+    res.status(200).json({ success: true, ...result });
+});

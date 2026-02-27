@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const accessibilityController = require('../controllers/accessibility.controller');
-const { protect } = require('../middleware/auth');
+const { protect, isAdmin } = require('../middleware/auth');
 const { validateAccessibilityProfile } = require('../validator/accessibility.validator');
 
 /**
@@ -209,6 +209,92 @@ router.get('/business/mine', protect, accessibilityController.getMyBusinesses);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/admin/claims/pending', protect, accessibilityController.getPendingClaims);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/admin/places:
+ *   get:
+ *     summary: Get all registered accessibility places (Admin only)
+ *     description: Returns a list of all accessibility profiles. Accessible only by admin users.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Number of records per page
+ *     responses:
+ *       200:
+ *         description: List of all accessibility profiles
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Forbidden – admin role required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.get('/admin/places', protect, isAdmin, accessibilityController.getAllProfiles);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/admin/places/{id}:
+ *   delete:
+ *     summary: Delete an accessibility place (Admin only)
+ *     description: Deletes an accessibility profile permanently. Accessible only by admin users.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The accessibility profile ID to delete
+ *     responses:
+ *       200:
+ *         description: Profile deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       403:
+ *         description: Forbidden – admin role required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       404:
+ *         description: Profile not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.delete('/admin/places/:id', protect, isAdmin, accessibilityController.deleteProfile);
 
 /**
  * @swagger
