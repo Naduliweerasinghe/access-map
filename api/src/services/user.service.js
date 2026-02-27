@@ -12,7 +12,7 @@ const getUser = async (id) => {
   if (!id) throw new AppError('User id is required', 400);
 
   const user = await User.findById(id)
-    .select('email firstName lastName phone role stats profile lastLoginAt')
+    .select('email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds')
     .lean();
 
   if (!user) {
@@ -28,8 +28,8 @@ const getAllUsers = async (page = 1, limit = 10) => {
   const skip = (page - 1) * limit;
 
   const users = await User.find()
-    .select('email firstName lastName phone role stats profile lastLoginAt') 
-    .sort({ createdAt: -1 })            
+    .select('email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds')
+    .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit)
     .lean();
@@ -42,7 +42,7 @@ const uploadAvatar = async (userId, file) => {
   try {
     const user = await User.findById(userId);
     if (!user) {
-      throw new AppError("User not found");
+      throw new AppError("User not found", 404);
     }
 
     // Delete old avatar if exists
@@ -86,11 +86,11 @@ const uploadAvatar = async (userId, file) => {
 const deleteAvatar = async (userId) => {
   const user = await User.findById(userId);
   if (!user) {
-    throw new AppError("User not found");
+    throw new AppError("User not found", 404);
   }
 
   if (!user.profile.avatarFileId) {
-    throw new AppError("No avatar to delete");
+    throw new AppError("No avatar to delete", 400);
   }
 
   // Delete from GridFS
@@ -108,12 +108,12 @@ const deleteAvatar = async (userId) => {
 const getAvatar = async (fileId) => {
   const metadata = await getFileMetadata(fileId);
   if (!metadata) {
-    throw new AppError("Avatar not found");
+    throw new AppError("Avatar not found", 404);
   }
 
   const fileObj = await downloadFile(fileId);
   if (!fileObj || !fileObj.stream) {
-    throw new AppError('Avatar not found');
+    throw new AppError('Avatar not found', 404);
   }
 
   return {
@@ -124,10 +124,43 @@ const getAvatar = async (fileId) => {
   };
 };
 
+// Update profile fields for authenticated user
+const updateProfile = async (userId, updates) => {
+  if (!userId) {
+    throw new AppError('User id is required', 400);
+  }
+
+  const allowed = {};
+  if (updates.firstName !== undefined) allowed.firstName = updates.firstName;
+  if (updates.lastName !== undefined) allowed.lastName = updates.lastName;
+  if (updates.phone !== undefined) allowed.phone = updates.phone;
+  if (updates.accessibilityNeeds !== undefined) {
+    allowed.accessibilityNeeds = updates.accessibilityNeeds;
+  }
+
+  if (Object.keys(allowed).length === 0) {
+    throw new AppError('No fields to update', 400);
+  }
+
+  const user = await User.findByIdAndUpdate(userId, allowed, {
+    new: true,
+    runValidators: true,
+  })
+    .select('email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds')
+    .lean();
+
+  if (!user) {
+    throw new AppError('User not found', 404);
+  }
+
+  return user;
+};
+
 module.exports = {
   getUser,
   getAllUsers,
   uploadAvatar,
   deleteAvatar,
   getAvatar,
+  updateProfile,
 };

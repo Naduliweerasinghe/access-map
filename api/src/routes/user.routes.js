@@ -2,6 +2,8 @@ const express = require('express');
 const userController = require('../controllers/user.controller');
 const { protect, isAdmin } = require('../middleware/auth');
 const upload = require('../config/multer');
+const validate = require('../middleware/validate');
+const { updateProfileSchema } = require('../validator/userValidator');
 
 const router = express.Router();
 
@@ -12,7 +14,7 @@ const router = express.Router();
  *   description: User management and information
  */
 
-// get all users (admin only)
+
 /**
  * @swagger
  * /api/v1/users:
@@ -53,7 +55,6 @@ router.get(
   userController.getAllUsers
 );
 
-// get single user by id
 /**
  * @swagger
  * /api/v1/users/{id}:
@@ -87,6 +88,52 @@ router.get(
   '/:id', 
   protect, 
   userController.getUser
+);
+
+/**
+ * @swagger
+ * /api/v1/users/me:
+ *   patch:
+ *     summary: Update authenticated user's profile
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firstName:
+ *                 type: string
+ *               lastName:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               accessibilityNeeds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   enum: ["wheelchair","visual","hearing","cognitive"]
+ *             description: At least one field must be provided
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       400:
+ *         description: Bad request (validation failed or no fields)
+ *       401:
+ *         description: Unauthorized
+ *     
+ */
+router.patch(
+  '/me',
+  protect,
+  validate(updateProfileSchema),
+  userController.updateProfile
 );
 
 /**

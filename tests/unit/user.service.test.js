@@ -15,6 +15,7 @@ const makeFakeUser = (overrides = {}) => ({
     role: 'user',
     stats: { points: 100 },
     profile: { profilePicture: 'pic.jpg' },
+    accessibilityNeeds: [],
     lastLoginAt: new Date('2025-01-01'),
     ...overrides,
 });
@@ -98,7 +99,7 @@ describe('User Service Unit Tests', () => {
             await userService.getUser('user123');
 
             expect(selectMock).toHaveBeenCalledWith(
-                'email firstName lastName phone role stats profile lastLoginAt'
+                'email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds'
             );
         });
 
@@ -225,7 +226,7 @@ describe('User Service Unit Tests', () => {
             await userService.getAllUsers();
 
             expect(selectMock).toHaveBeenCalledWith(
-                'email firstName lastName phone role stats profile lastLoginAt'
+                'email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds'
             );
         });
 
@@ -243,6 +244,80 @@ describe('User Service Unit Tests', () => {
             });
 
             await expect(userService.getAllUsers()).rejects.toThrow('Connection lost');
+        });
+    });
+
+    // ================================================================
+    // updateProfile
+    // ================================================================
+    describe('updateProfile', () => {
+        it('throws 400 when no fields provided', async () => {
+            await expect(userService.updateProfile('user123', {}))
+                .rejects.toMatchObject({ statusCode: 400, message: 'No fields to update' });
+        });
+
+        it('throws 400 when userId missing', async () => {
+            await expect(userService.updateProfile(null, { firstName: 'New' }))
+                .rejects.toMatchObject({ statusCode: 400 });
+        });
+
+        it('throws 404 when user not found', async () => {
+            User.findByIdAndUpdate = jest.fn().mockReturnValue(makeSelectLeanChain(null));
+            await expect(userService.updateProfile('bad_id', { firstName: 'New' }))
+                .rejects.toMatchObject({ statusCode: 404, message: 'User not found' });
+        });
+
+        it('returns updated user when valid fields supplied', async () => {
+            const fake = makeFakeUser({ firstName: 'Old' });
+            const updated = { ...fake, firstName: 'New' };
+            const selectMock = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(updated) });
+            User.findByIdAndUpdate = jest.fn().mockReturnValue({ select: selectMock });
+
+            const result = await userService.updateProfile('user123', { firstName: 'New' });
+            expect(result).toEqual(updated);
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+                'user123',
+                { firstName: 'New' },
+                { new: true, runValidators: true }
+            );
+        });
+
+        it('ignores extra properties and only updates allowed ones', async () => {
+            const fake = makeFakeUser();
+            const updated = { ...fake, lastName: 'Smith' };
+            const selectMock = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(updated) });
+            User.findByIdAndUpdate = jest.fn().mockReturnValue({ select: selectMock });
+
+            await userService.updateProfile('user123', { lastName: 'Smith', role: 'admin' });
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+                'user123',
+                { lastName: 'Smith' },
+                { new: true, runValidators: true }
+            );
+        });
+
+        it('propagates database errors', async () => {
+            User.findByIdAndUpdate = jest.fn().mockReturnValue({
+                select: jest.fn().mockReturnValue({
+                    lean: jest.fn().mockRejectedValue(new Error('db fail')),
+                }),
+            });
+            await expect(userService.updateProfile('user123', { phone: '555' })).rejects.toThrow('db fail');
+        });
+
+        it('allows updating accessibilityNeeds array', async () => {
+            const fake = makeFakeUser();
+            const updated = { ...fake, accessibilityNeeds: ['wheelchair', 'hearing'] };
+            const selectMock = jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(updated) });
+            User.findByIdAndUpdate = jest.fn().mockReturnValue({ select: selectMock });
+
+            const result = await userService.updateProfile('user123', { accessibilityNeeds: ['wheelchair', 'hearing'] });
+            expect(result).toEqual(updated);
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+                'user123',
+                { accessibilityNeeds: ['wheelchair', 'hearing'] },
+                { new: true, runValidators: true }
+            );
         });
     });
 });

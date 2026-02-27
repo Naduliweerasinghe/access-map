@@ -28,6 +28,25 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
+// Update own profile controller
+const updateProfile = async (req, res, next) => {
+  try {
+    const { firstName, lastName, phone, accessibilityNeeds } = req.body;
+    const user = await userService.updateProfile(req.user._id, {
+      firstName,
+      lastName,
+      phone,
+      accessibilityNeeds,
+    });
+    res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Upload avatar controller
 const uploadAvatar = async (req, res, next) => {   
     if (!req.file) {
@@ -75,6 +94,7 @@ const  getAvatar = async (req, res, next) => {
 module.exports = {
   getUser,
   getAllUsers,
+  updateProfile,
   uploadAvatar,
   deleteAvatar,
   getAvatar,
