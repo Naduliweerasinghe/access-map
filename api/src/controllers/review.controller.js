@@ -117,3 +117,52 @@ exports.getLocationReviews = async (req, res) => {
         res.status(500).json({ success: false, message: 'Server error while fetching reviews' });
     }
 };
+
+/**
+ * @route   PATCH /api/v1/reviews/:id/helpful
+ * @desc    Toggle helpful vote for a review
+ * @access  Private
+ */
+exports.toggleHelpful = async (req, res) => {
+    try {
+        const result = await reviewService.toggleHelpful(req.params.id, req.user._id);
+        res.status(200).json({
+            success: true,
+            message: 'Helpful vote recorded',
+            data: result
+        });
+    } catch (error) {
+        console.error('Toggle Helpful Controller Error:', error);
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Server error while voting'
+        });
+    }
+};
+
+/**
+ * @route   POST /api/v1/reviews/:id/photos
+ * @desc    Upload a photo for a specific review
+ * @access  Private
+ */
+exports.uploadReviewPhoto = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'Please upload a file' });
+        }
+
+        const review = await reviewService.uploadReviewPhoto(req.params.id, req.user._id, req.file);
+
+        res.status(200).json({
+            success: true,
+            message: 'Photo uploaded to review successfully',
+            data: review
+        });
+    } catch (error) {
+        console.error('Upload Review Photo Controller Error:', error);
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Server error while uploading photo'
+        });
+    }
+};

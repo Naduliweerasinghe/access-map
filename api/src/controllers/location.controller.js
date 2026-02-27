@@ -1,5 +1,6 @@
 const LocationReview = require('../models/LocationReview');
 const mongoose = require('mongoose');
+const locationService = require('../services/location.service');
 
 /**
  * @route   GET /api/v1/locations
@@ -155,6 +156,81 @@ exports.getLocationById = async (req, res) => {
             success: false,
             message: 'Server error while fetching location',
             error: error.message
+        });
+    }
+};
+
+/**
+ * @route   POST /api/v1/locations/:id/photos
+ * @desc    Upload a photo for a location
+ * @access  Private
+ */
+exports.uploadLocationPhoto = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'Please upload a file' });
+        }
+
+        const location = await locationService.uploadLocationPhoto(req.user._id, req.params.id, req.file);
+
+        res.status(200).json({
+            success: true,
+            message: 'Photo uploaded successfully',
+            data: location
+        });
+
+    } catch (error) {
+        console.error('Error uploading location photo:', error);
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Server error while uploading photo'
+        });
+    }
+};
+
+/**
+ * @route   GET /api/v1/locations/photos/:fileId
+ * @desc    Retrieve a location photo stream
+ * @access  Public
+ */
+exports.getPhoto = async (req, res, next) => {
+    try {
+        const fileObj = await locationService.getPhoto(req.params.fileId);
+
+        res.set("Access-Control-Allow-Origin", "*");
+        res.set("Access-Control-Allow-Methods", "GET");
+        res.set("Content-Type", fileObj.mimeType || "image/jpeg");
+        res.set("Cache-Control", "public, max-age=31536000"); // 1 year
+
+        fileObj.stream.pipe(res).on("error", (err) => {
+            console.error("Stream pipe error:", err);
+            next(err);
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   POST /api/v1/locations/quick-add
+ * @desc    Quick add a location with minimal info
+ * @access  Private
+ */
+exports.quickAddLocation = async (req, res) => {
+    try {
+        const location = await locationService.quickAddLocation(req.user._id, req.body);
+
+        res.status(201).json({
+            success: true,
+            message: 'Location added successfully',
+            data: location
+        });
+
+    } catch (error) {
+        console.error('Error quick-adding location:', error);
+        res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Server error while adding location'
         });
     }
 };
