@@ -5,8 +5,8 @@ import {
   logoutUser,
   googleLoginUser,
   refreshTokenReq,
-} from "../services/authService";
-import { setAccessToken } from "../services/api";
+} from "@services/authService";
+import { setAccessToken } from "@services/api";
 
 const initialState = {
   user: null,
