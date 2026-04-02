@@ -34,6 +34,14 @@ const refreshToken = async (refreshToken) => {
     const newRefreshToken = generateRefreshToken(user);
 
     return {
+      user: {
+        id: user._id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        isVerified: user.isVerified,
+      },
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
     };

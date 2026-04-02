@@ -23,7 +23,6 @@ import {
   ChevronRight,
   HeartIcon,
 } from "lucide-react"
-import Navbar from "@/components/Navbar"
 
 const features = [
   {
@@ -99,8 +98,6 @@ const steps = [
 
 export default function Home() {
   return (
-    <>
-    <Navbar />
     <main className="min-h-screen bg-background text-foreground font-sans antialiased">
 
       {/* ── Hero ─────────────────────────────────────────── */}
@@ -433,6 +430,5 @@ export default function Home() {
         </div>
       </footer>
     </main>
-    </>
   )
 }

@@ -64,8 +64,9 @@ export default function Navbar() {
 
   const isActive = (path) => location.pathname === path
 
-  const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+  const fullName = user?.name || `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
+  const initials = fullName
+    ? fullName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "U"
 
   return (
@@ -138,7 +139,7 @@ export default function Navbar() {
                       initials
                     )}
                   </span>
-                  <span className="max-w-30 truncate">{user?.name ?? "Account"}</span>
+                  <span className="">{fullName || "Account"}</span>
                   <ChevronDown
                     className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${
                       dropdownOpen ? "rotate-180" : ""
@@ -148,11 +149,11 @@ export default function Navbar() {
 
                 {/* Dropdown panel */}
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-52 rounded-xl border border-border bg-background shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-150">
-                    {/* User info header */}
-                    <div className="px-4">
-                      <p className="text-sm font-semibold text-foreground truncate">
-                        {user?.name}
+                  <div className="absolute right-0 mt-2 w-52 rounded-lg border border-border bg-background shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-150">
+                    {/* User info header  */}
+                    <div className="px-4 py-1.5 border-b">
+                      <p className="text-sm font-semibold text-foreground">
+                        {fullName}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
                         {user?.email}
@@ -167,16 +168,6 @@ export default function Navbar() {
                         <User className="h-4 w-4 text-muted-foreground" />
                         My Profile
                       </Link>
-                      <Link
-                        to="/settings"
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
-                      >
-                        <Settings className="h-4 w-4 text-muted-foreground" />
-                        Settings
-                      </Link>
-                    </div>
-
-                    <div className="border-t border-border p-1">
                       <button
                         onClick={handleLogout}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
@@ -184,7 +175,18 @@ export default function Navbar() {
                         <LogOut className="h-4 w-4" />
                         Sign out
                       </button>
+
                     </div>
+
+                    {/*<div className="border-t border-border p-1">
+                      <button
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Sign out
+                      </button>
+                    </div>*/}
                   </div>
                 )}
               </div>
@@ -258,7 +260,7 @@ export default function Navbar() {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">
-                      {user?.name}
+                      {fullName || "Account"}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {user?.email}

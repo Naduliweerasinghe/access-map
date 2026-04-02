@@ -4,7 +4,7 @@ const refreshToken = async (req, res, next) => {
   try {
     const token = req.cookies.refreshToken;
 
-    const { accessToken, refreshToken } = await authService.refreshToken(token);
+    const { accessToken, refreshToken, user } = await authService.refreshToken(token);
 
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
@@ -17,9 +17,16 @@ const refreshToken = async (req, res, next) => {
       success: true,
       data: {
         accessToken,
+        user,
       },
     });
   } catch (error) {
+    // Clear invalid refresh token so client does not retrigger refresh loops
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+    });
     return next(error);
   }
 };

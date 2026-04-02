@@ -1,9 +1,94 @@
-import React from 'react'
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@context/authContext";
 
 const Login = () => {
-  return (
-    <div>Login</div>
-  )
-}
+  const navigate = useNavigate();
+  const { login, loading, error, clearError, isAuthenticated } = useAuth();
 
-export default Login
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [localError, setLocalError] = useState("");
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/", { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    clearError();
+    setLocalError("");
+
+    if (!email || !password) {
+      setLocalError("Please fill in both email and password.");
+      return;
+    }
+
+    const result = await login({ email, password });
+
+    if (result.success) {
+      navigate("/", { replace: true });
+    } else {
+      setLocalError(result.message || "Login failed. Please try again.");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
+        <h1 className="text-2xl font-bold text-foreground mb-6">Sign in to your account</h1>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="email">
+              Email
+            </label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1" htmlFor="password">
+              Password
+            </label>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Your password"
+              required
+            />
+          </div>
+
+          {(localError || error) && (
+            <p className="text-sm text-destructive">{localError || error}</p>
+          )}
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Logging in..." : "Log in"}
+          </Button>
+        </form>
+
+        <p className="mt-4 text-sm text-muted-foreground">
+          Don’t have an account?{' '}
+          <Link to="/register" className="font-semibold text-primary hover:underline">
+            Create one
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default Login;

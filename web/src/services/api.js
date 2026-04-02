@@ -40,6 +40,23 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const requestUrl = originalRequest?.url || "";
+
+    // Do not auto refresh while hitting auth endpoints
+    if (error.response?.status === 401 && requestUrl.includes("/auth/")) {
+      if (requestUrl.includes("/auth/refresh-token")) {
+        setAccessToken(null);
+        return Promise.reject(error);
+      }
+
+      if (
+        requestUrl.includes("/auth/login") ||
+        requestUrl.includes("/auth/register") ||
+        requestUrl.includes("/auth/google-login")
+      ) {
+        return Promise.reject(error);
+      }
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
@@ -66,7 +83,6 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         setAccessToken(null);
-        window.location.href = "/login";
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

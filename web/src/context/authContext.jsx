@@ -113,6 +113,8 @@ export function AuthProvider({ children }) {
         setAccessToken(accessToken);
         dispatch({ type: "SESSION_RESTORED", payload: { accessToken, user } });
       } catch {
+        await logoutUser().catch(() => {});
+        setAccessToken(null);
         dispatch({ type: "SESSION_FAILED" });
       }
     };
