@@ -11,15 +11,23 @@ import ProtectedLayout from "@components/ProtectedLayout"
 const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
 
-  if (loading) return <Spinner />;
+  if (loading) return(
+    <div className="min-h-screen flex items-center justify-center">
+      <Spinner />
+    </div>  
+  ) ;
 
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
 const PublicRoute = () => {
   const { isAuthenticated, loading } = useAuth();
-
-  if (loading) return <Spinner />;
+    
+  if (loading) return(
+    <div className="min-h-screen flex items-center justify-center">
+      <Spinner />
+    </div>  
+  ) ;
 
   return !isAuthenticated ? <Outlet /> : <Navigate to="/" replace />;
 }
@@ -28,17 +36,17 @@ export default function App() {
   return (
     <Routes>
 
-      <Route element={<PublicRoute />}>
+      <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        
+        <Route element={<ProtectedRoute />}>
+          <Route path="/profile" element={<Profile />} />
+        </Route>
       </Route>
 
-      <Route element={<ProtectedRoute />}>
-        <Route element={<ProtectedLayout />}>
-          <Route path="/profile" element={<Profile />} />
-          {/* Add other protected routes here */}
-        </Route>
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,7 +16,10 @@ const PORT = process.env.PORT || 10000;
 
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors());
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  credentials: true,
+}));
 
 // Swagger Documentation Route
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
