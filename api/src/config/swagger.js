@@ -43,19 +43,28 @@ const swaggerDefinition = {
             AccessibilityProfile: {
                 type: 'object',
                 properties: {
-                    id: { type: 'string', example: '60d0fe4f5311236168a109cb' },
-                    locationName: { type: 'string', example: 'Central Park Entrance' },
-                    osmId: { type: 'string', example: 'node/123456789' },
+                    locationName: { type: 'string', example: 'Caravan Fresh' },
+                    osmId: { type: 'string', example: '5521990423' },
+                    osmType: { type: 'string', example: 'node' },
+                    category: { type: 'string', example: 'restaurant' },
                     coordinates: {
                         type: 'object',
                         properties: {
-                            lat: { type: 'number', example: 40.7829 },
-                            lng: { type: 'number', example: -73.9654 }
+                            latitude: { type: 'number', example: 6.8883972 },
+                            longitude: { type: 'number', example: 79.8875671 }
                         }
                     },
-                    accessibilityData: { type: 'object' },
-                    createdBy: { type: 'string', example: '60d0fe4f5311236168a109ca' },
-                    createdAt: { type: 'string', format: 'date-time', example: '2023-11-01T10:00:00.000Z' }
+                    address: {
+                        type: 'object',
+                        properties: {
+                            street: { type: 'string', example: 'Nawala Road' },
+                            city: { type: 'string', example: 'Nawala' },
+                            district: { type: 'string', example: 'Colombo District' },
+                            province: { type: 'string', example: 'Western Province' },
+                            postalCode: { type: 'string', example: '10107' },
+                            country: { type: 'string', example: 'Sri Lanka' }
+                        }
+                    }
                 }
             },
             SuccessResponse: {

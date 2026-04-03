@@ -39,6 +39,7 @@ const createAccessibilityProfileSchema = Joi.object({
     }).optional(),
 
     osmId: Joi.string().trim().optional(),
+    osmType: Joi.string().valid('node', 'way', 'relation').optional(),
 
     entrances: Joi.array().items(
         Joi.object({
@@ -69,6 +70,8 @@ const updateAccessibilityProfileSchema = Joi.object({
         province: Joi.string().trim().max(100).optional(),
         country: Joi.string().trim().max(100).optional(),
     }).optional(),
+    osmId: Joi.string().trim().optional(),
+    osmType: Joi.string().valid('node', 'way', 'relation').optional(),
 }).options({ allowUnknown: true });
 
 exports.validateAccessibilityProfile = {
