@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Loader } from "lucide-react"; 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@context/authContext";
@@ -7,6 +8,8 @@ import { useAuth } from "@context/authContext";
 const Login = () => {
   const navigate = useNavigate();
   const { login, loading, error, clearError, isAuthenticated } = useAuth();
+  const location = useLocation();
+  const successMessage = location.state?.message;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,23 +72,33 @@ const Login = () => {
               placeholder="Your password"
               required
             />
+
+            <p>
+              <Link to="/forgot-password" className="font-semibold text-primary hover:underline text-xs flex justify-end pt-2">
+                Forgot password?
+              </Link>
+            </p>
           </div>
 
-          {(localError || error) && (
-            <p className="text-sm text-destructive">{localError || error}</p>
+          {(localError || error || successMessage) && (
+            <p className={`text-sm ${localError || error ? "text-destructive" : "text-success"}`}>
+              {localError || error || successMessage}
+            </p>
           )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Logging in..." : "Log in"}
+            {loading ? <Loader className="animate-spin" /> : "Log in"}
           </Button>
         </form>
 
-        <p className="mt-4 text-sm text-muted-foreground">
-          Don’t have an account?{' '}
-          <Link to="/register" className="font-semibold text-primary hover:underline">
-            Create one
-          </Link>
-        </p>
+        <div className="mt-4 text-sm text-muted-foreground space-y-2">
+          <p>
+            Don’t have an account?{' '}
+            <Link to="/register" className="font-semibold text-primary hover:underline">
+              Create one
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );
