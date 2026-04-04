@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Loader } from "lucide-react"; 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@context/authContext";
@@ -130,7 +131,7 @@ const Register = () => {
           )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Registering..." : "Register"}
+            {loading ? <Loader className="animate-spin" /> : "Register"}
           </Button>
         </form>
 

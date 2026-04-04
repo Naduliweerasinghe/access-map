@@ -313,8 +313,8 @@ const forgotPassword = async (email) => {
   user.passwordResetExpires = Date.now() + 60 * 60 * 1000; // 1 hour
   await user.save({ validateBeforeSave: false });
 
-  const baseUrl = process.env.API_URL;
-  const resetURL = `${baseUrl}/auth/reset-password?token=${resetToken}`;
+  const baseUrl = process.env.CLIENT_URL || process.env.API_URL;
+  const resetURL = `${baseUrl}/reset-password?token=${resetToken}`;
 
   try {
     await emailUtil.sendEmail({
