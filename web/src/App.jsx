@@ -7,6 +7,7 @@ import Login from "@pages/auth/Login"
 import Register from "@pages/auth/Register"
 import ForgotPassword from "@pages/auth/ForgotPassword"
 import ResetPassword from "@pages/auth/ResetPassword"
+import TwoFactorAuth from "@pages/auth/TwoFactorAuth"
 import Profile from "@pages/Profile"
 import ProtectedLayout from "@components/ProtectedLayout"
 import Community from "./pages/community/Community";
@@ -52,6 +53,7 @@ export default function App() {
 
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<Login />} />
+        <Route path="/2fa" element={<TwoFactorAuth />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />

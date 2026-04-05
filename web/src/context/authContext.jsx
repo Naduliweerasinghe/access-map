@@ -24,7 +24,16 @@ const initialState = {
 function authReducer(state, action) {
   switch (action.type) {
     case "AUTH_START":
-      return { ...state, loading: true, error: null };
+      return {
+        ...state,
+        loading: true,
+        error: null,
+        twoFARequired: false,
+        twoFASetupRequired: false,
+        twoFAUserId: null,
+        twoFAQrCode: null,
+        twoFASecret: null,
+      };
 
     case "AUTH_SUCCESS": {
       const user = action.payload.user || {};
@@ -145,7 +154,9 @@ export function AuthProvider({ children }) {
     dispatch({ type: "AUTH_START" });
     try {
       const res = await loginUser(credentials);
-      const { data } = res.data;
+      const response = res.data ?? {};
+      const nested = response.data ?? response;
+      const data = nested.data ?? nested;
 
       if (data?.requireSetup) {
         dispatch({
@@ -156,7 +167,13 @@ export function AuthProvider({ children }) {
             secret: data.secret,
           },
         });
-        return { success: true, requireSetup: true };
+        return {
+          success: true,
+          requireSetup: true,
+          userId: data.userId,
+          qr_code: data.qr_code,
+          secret: data.secret,
+        };
       }
 
       if (data?.require2fa) {
@@ -164,11 +181,16 @@ export function AuthProvider({ children }) {
           type: "REQUIRE_2FA",
           payload: { userId: data.userId },
         });
-        return { success: true, require2fa: true };
+        return {
+          success: true,
+          require2fa: true,
+          userId: data.userId,
+        };
       }
 
-      setAccessToken(data.accessToken);
-      dispatch({ type: "AUTH_SUCCESS", payload: data });
+      const authData = data || {};
+      setAccessToken(authData.accessToken);
+      dispatch({ type: "AUTH_SUCCESS", payload: authData });
       return { success: true };
     } catch (err) {
       const message = err.response?.data?.message || "Login failed";

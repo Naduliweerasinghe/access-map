@@ -180,7 +180,15 @@ const verifyTwoFA = async (req, res, next) => {
     const { userId, token, fromSettings } = req.body;
     const result = await authService.verifyTwoFA(userId, token, !!fromSettings);
 
-    // result may contain access/refresh tokens or message
+    if (!fromSettings && result.data?.refreshToken) {
+      res.cookie("refreshToken", result.data.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "Strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      });
+    }
+
     return res.status(200).json(result);
   } catch (error) {
     return next(error);
