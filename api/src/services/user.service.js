@@ -12,7 +12,7 @@ const getUser = async (id) => {
   if (!id) throw new AppError('User id is required', 400);
 
   const user = await User.findById(id)
-    .select('email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds')
+    .select('email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds isEnable2FA')
     .lean();
 
   if (!user) {

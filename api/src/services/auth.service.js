@@ -41,6 +41,9 @@ const refreshToken = async (refreshToken) => {
         lastName: user.lastName,
         role: user.role,
         isVerified: user.isVerified,
+        profile: {
+          avatar: user.profile?.avatar || null,
+        },
       },
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
@@ -141,6 +144,9 @@ const register = async (userData) => {
       lastName: user.lastName,
       role: user.role,
       isVerified: user.isVerified,
+      profile: {
+        avatar: user.profile?.avatar || null,
+      },
     },
     accessToken,
     refreshToken,
@@ -233,6 +239,9 @@ const login = async (email, password) => {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      profile: {
+        avatar: user.profile?.avatar || null,
+      },
     },
     accessToken,
     refreshToken,
@@ -290,6 +299,9 @@ const googleLogin = async (idToken) => {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      profile: {
+        avatar: user.profile?.avatar || null,
+      },
     },
     accessToken,
     refreshToken,
