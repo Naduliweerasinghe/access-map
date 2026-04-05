@@ -1,7 +1,7 @@
 import api from "@/services/api";
 
 export const getCommunityFeed = () => api.get("/community");
-export const likeCommunityPost = (postId) => api.post(`/community/${postId}/like`);
+export const toggleCommunityLike = (postId) => api.post(`/community/${postId}/like`);
 export const addCommunityComment = (postId, content) =>
   api.post(`/community/${postId}/comments`, { content });
 export const addCommunityReply = (postId, commentId, content) =>
@@ -9,7 +9,7 @@ export const addCommunityReply = (postId, commentId, content) =>
 
 export default {
   getCommunityFeed,
-  likeCommunityPost,
+  toggleCommunityLike,
   addCommunityComment,
   addCommunityReply,
 };
