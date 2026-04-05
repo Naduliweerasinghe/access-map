@@ -3,11 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Loader } from "lucide-react"; 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@context/authContext";
 
 const Register = () => {
   const navigate = useNavigate();
-  const { register, logout, loading, error, clearError, isAuthenticated } = useAuth();
+  const { register, googleLogin, logout, loading, error, clearError, isAuthenticated } = useAuth();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -15,6 +16,8 @@ const Register = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [localError, setLocalError] = useState("");
+
+  const gBtnText = "signup_with";
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -49,10 +52,37 @@ const Register = () => {
     }
   };
 
+  const handleGoogleAuthSuccess = async (idToken) => {
+    clearError();
+    setLocalError("");
+
+    const result = await googleLogin(idToken);
+    if (result.success) {
+      navigate("/", { replace: true });
+    } else {
+      setLocalError(result.message || "Google authentication failed. Please try again.");
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
         <h1 className="text-2xl font-bold text-foreground mb-6">Create your account</h1>
+
+        <div className="space-y-4">
+          <GoogleSignInButton
+            onSuccess={handleGoogleAuthSuccess}
+            onError={(message) => setLocalError(message)}
+            disabled={loading}
+            gBtnText={gBtnText}
+          />
+
+          <div className="flex items-center gap-2 text-sm text-muted-foreground pb-1">
+            <span className="h-px flex-1 bg-border" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -131,7 +161,7 @@ const Register = () => {
           )}
 
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? <Loader className="animate-spin" /> : "Register"}
+            {loading ? <Loader className="animate-spin" /> : "Sign Up"}
           </Button>
         </form>
 
