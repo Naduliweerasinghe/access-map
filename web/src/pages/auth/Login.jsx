@@ -8,7 +8,7 @@ import { useAuth } from "@context/authContext";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, googleLogin, loading, error, clearError, isAuthenticated } = useAuth();
+  const { login, googleLogin, loading, error, clearError, clear2FA, isAuthenticated } = useAuth();
   const location = useLocation();
   const successMessage = location.state?.message;
 
@@ -19,10 +19,11 @@ const Login = () => {
   const gBtnText = "signin_with";
 
   useEffect(() => {
+    clear2FA();
     if (isAuthenticated) {
       navigate("/", { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, clear2FA]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -37,6 +38,19 @@ const Login = () => {
     const result = await login({ email, password });
 
     if (result.success) {
+      if (result.require2fa || result.requireSetup) {
+        navigate("/2fa", {
+          replace: true,
+          state: {
+            twoFA: true,
+            requireSetup: !!result.requireSetup,
+            userId: result.userId,
+            qr_code: result.qr_code,
+            secret: result.secret,
+          },
+        });
+        return;
+      }
       navigate("/", { replace: true });
     } else {
       setLocalError(result.message || "Login failed. Please try again.");

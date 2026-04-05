@@ -444,7 +444,7 @@ const Profile = () => {
                   </div>
                   <div className="space-y-1">
                     <span className="block text-sm font-medium text-foreground">Authenticator code</span>
-                    <Input value={twoFAToken} onChange={(e) => setTwoFAToken(e.target.value)} placeholder="123456" />
+                    <Input value={twoFAToken} onChange={(e) => setTwoFAToken(e.target.value)} placeholder="Enter 6-digit code" />
                   </div>
                   <div className="flex justify-end gap-3">
                     <Button onClick={handleVerify2FA} disabled={twoFALoading}>
@@ -455,10 +455,10 @@ const Profile = () => {
               ) : is2FAEnabled ? (
                 <form onSubmit={handleDisable2FA} className="space-y-4 rounded-xl border border-border bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Enter your current password to turn off two-factor authentication.</p>
-                  <label className="space-y-2">
+                  <div className="space-y-2">
                     <span className="text-sm font-medium text-foreground">Password</span>
                     <Input type="password" value={disablePassword} onChange={(e) => setDisablePassword(e.target.value)} placeholder="Current password" />
-                  </label>
+                  </div>
                   <div className="flex justify-end">
                     <Button type="submit" disabled={disable2FALoading} variant="destructive">
                       {disable2FALoading ? "Disabling..." : "Disable 2FA"}
