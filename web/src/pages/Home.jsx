@@ -51,7 +51,7 @@ const features = [
     title: "Join Community",
     description:
       "Connect with local advocates and stay updated on accessibility improvements and events.",
-    link: "/community",
+    link: "/community/intro",
     buttonText: "Get involved",
     icon: Users,
     image:

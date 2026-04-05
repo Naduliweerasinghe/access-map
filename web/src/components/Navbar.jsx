@@ -21,7 +21,7 @@ import {
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
   { label: "Reviews", to: "/review", icon: Star },
-  { label: "Community", to: "/community", icon: Users },
+  { label: "Community", to: "/community/intro", icon: Users },
 ]
 
 export default function Navbar() {
@@ -62,7 +62,9 @@ export default function Navbar() {
     navigate("/")
   }
 
-  const isActive = (path) => location.pathname === path
+  const isActive = (path) =>
+    location.pathname === path ||
+    (path === "/community/intro" && location.pathname.startsWith("/community"));
 
   const fullName = user?.name || `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
   const initials = fullName
