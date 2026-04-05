@@ -99,7 +99,7 @@ describe('User Service Unit Tests', () => {
             await userService.getUser('user123');
 
             expect(selectMock).toHaveBeenCalledWith(
-                'email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds'
+                'email firstName lastName phone role stats profile lastLoginAt accessibilityNeeds isEnable2FA'
             );
         });
 
