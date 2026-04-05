@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
-import { MessageCircle, Heart, Send, ChevronDown, User, Plus, MessageSquare } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { MessageCircle, Heart, Send, ChevronDown, Plus, MessageSquare } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   addCommunityComment,
   addCommunityReply,
   getCommunityFeed,
-  likeCommunityPost,
+  toggleCommunityLike,
 } from "@/services/communityService";
 import { useAuth } from "@/context/authContext";
 
@@ -32,6 +31,7 @@ export default function Community() {
   const [commentDrafts, setCommentDrafts] = useState({});
   const [replyDrafts, setReplyDrafts] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
+  const [commentOpen, setCommentOpen] = useState({});
 
   const fetchFeed = async () => {
     setLoading(true);
@@ -58,6 +58,10 @@ export default function Community() {
     setReplyDrafts((prev) => ({ ...prev, [commentId]: value }));
   };
 
+  const toggleComments = (postId) => {
+    setCommentOpen((prev) => ({ ...prev, [postId]: !prev[postId] }));
+  };
+
   const submitLike = async (postId) => {
     if (!isAuthenticated) {
       toast.error("Please log in to like posts.");
@@ -65,7 +69,7 @@ export default function Community() {
     }
 
     try {
-      await likeCommunityPost(postId);
+      await toggleCommunityLike(postId);
       await fetchFeed();
     } catch (error) {
       console.error(error);
@@ -167,116 +171,128 @@ export default function Community() {
             <div className="space-y-5">
               {sortedPosts.map((post) => (
                 <Card key={post._id} className="bg-card">
-                  <CardHeader>
+                  <CardHeader className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div>
                       <CardTitle className="text-lg font-bold text-foreground">{post.title || "Untitled post"}</CardTitle>
                       <CardDescription className="text-sm sm:text-base">
-                        by {renderUser(post.author)} • {formatAgo(post.createdAt)}
+                        {renderUser(post.author)} • {formatAgo(post.createdAt)}
                         {post.place ? ` • ${post.place}` : ""}
                       </CardDescription>
                     </div>
-                    <div className="flex gap-2 items-center text-xs text-muted-foreground">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <button
                         type="button"
                         onClick={() => submitLike(post._id)}
-                        className={`flex items-center gap-1 rounded-lg px-2 py-1 transition-colors ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80"}`}
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"}`}
                       >
                         <Heart className="h-4 w-4" />
-                        {post.likes?.length || 0}
+                        {isLiked(post) ? "Unlike" : "Like"}
                       </button>
-                      <span className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleComments(post._id)}
+                        className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
+                      >
                         <MessageCircle className="h-4 w-4" />
-                        {post.comments?.length || 0}
-                      </span>
+                        {post.comments?.length || 0} comments
+                      </button>
                     </div>
                   </CardHeader>
 
-                  {post.images?.length > 0 && (
-                    <div className="grid grid-cols-1 gap-2 px-6 pb-4 md:grid-cols-3">
-                      {post.images.slice(0, 3).map((src, index) => (
-                        <img
-                          key={`${post._id}-img-${index}`}
-                          src={src}
-                          alt={`${post.title} image ${index + 1}`}
-                          className="h-40 w-full rounded-lg object-cover"
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  <CardContent>
+                  <CardContent className="space-y-4">
                     <p className="text-sm leading-relaxed text-muted-foreground">{post.description || "No description provided."}</p>
 
-                    <div className="mt-4 space-y-3">
-                      {(post.comments || []).map((comment) => (
-                        <div key={comment._id || `${post._id}-${Math.random()}`} className="rounded-xl border border-border bg-background p-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-semibold text-foreground">{renderUser(comment.user)}</span>
-                            <span className="text-xs text-muted-foreground">{formatAgo(comment.createdAt)}</span>
-                          </div>
-                          <p className="mt-1 text-sm text-muted-foreground">{comment.content}</p>
-
-                          <div className="mt-2 flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setReplyOpen((prev) => ({ ...prev, [comment._id]: !prev[comment._id] }))}
-                              className="text-xs font-medium text-primary hover:text-primary/80"
-                            >
-                              Reply
-                              <ChevronDown className={`ml-1 h-3 w-3 transition-transform ${replyOpen[comment._id] ? "rotate-180" : ""}`} />
-                            </button>
-                          </div>
-
-                          {replyOpen[comment._id] && (
-                            <div className="mt-2 flex flex-col gap-2">
-                              <textarea
-                                value={replyDrafts[comment._id] || ""}
-                                onChange={(e) => setReply(comment._id, e.target.value)}
-                                rows={2}
-                                placeholder="Write a reply..."
-                                className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                              />
-                              <div className="flex justify-end">
-                                <Button size="sm" onClick={() => submitReply(post._id, comment._id)}>
-                                  <Send className="mr-1 h-3.5 w-3.5" /> Reply
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-
-                          {(comment.replies || []).length > 0 && (
-                            <div className="mt-3 space-y-2 border-l-2 border-muted/40 pl-3">
-                              {comment.replies.map((reply) => (
-                                <div key={reply._id || `${comment._id}-${Math.random()}`} className="rounded-lg bg-muted/30 p-2">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-semibold text-foreground">{renderUser(reply.user)}</span>
-                                    <span className="text-[11px] text-muted-foreground">{formatAgo(reply.createdAt)}</span>
-                                  </div>
-                                  <p className="text-sm text-muted-foreground">{reply.content}</p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="mt-5 rounded-xl border border-border bg-muted p-3">
-                      <p className="text-xs font-medium text-muted-foreground">Add comment</p>
-                      <textarea
-                        value={commentDrafts[post._id] || ""}
-                        onChange={(e) => setComment(post._id, e.target.value)}
-                        rows={2}
-                        placeholder={isAuthenticated ? "Share helpful insights..." : "Login to comment..."}
-                        disabled={!isAuthenticated}
-                        className="mt-2 w-full rounded-md border border-border bg-background px-2.5 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                      <div className="mt-2 flex justify-end">
-                        <Button onClick={() => submitComment(post._id)} disabled={!isAuthenticated}>
-                          <Plus className="mr-1 h-3.5 w-3.5" /> Post Comment
-                        </Button>
+                    {post.images?.length > 0 && (
+                      <div className="overflow-hidden rounded-3xl border border-border bg-muted">
+                        <img
+                          src={post.images[0]}
+                          alt={post.title || "Community post image"}
+                          className="h-72 w-full object-cover"
+                        />
                       </div>
-                    </div>
+                    )}
+
+                    {commentOpen[post._id] && (
+                      <div className="space-y-4 rounded-3xl border border-border bg-background p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-sm font-semibold text-foreground">Comments</p>
+                          <span className="text-xs text-muted-foreground">{post.comments?.length || 0} total</span>
+                        </div>
+
+                        <div className="space-y-4">
+                          {(post.comments || []).map((comment) => (
+                            <div key={comment._id || `${post._id}-${Math.random()}`} className="rounded-2xl border border-border bg-muted/70 p-4">
+                              <div className="flex items-start justify-between gap-3">
+                                <div>
+                                  <p className="text-sm font-semibold text-foreground">{renderUser(comment.user)}</p>
+                                  <p className="text-xs text-muted-foreground">{formatAgo(comment.createdAt)}</p>
+                                </div>
+                              </div>
+                              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{comment.content}</p>
+
+                              <div className="mt-3 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setReplyOpen((prev) => ({ ...prev, [comment._id]: !prev[comment._id] }))}
+                                  className="text-xs font-medium text-primary hover:text-primary/80"
+                                >
+                                  Reply
+                                  <ChevronDown className={`ml-1 h-3 w-3 transition-transform ${replyOpen[comment._id] ? "rotate-180" : ""}`} />
+                                </button>
+                              </div>
+
+                              {replyOpen[comment._id] && (
+                                <div className="mt-3 space-y-3">
+                                  <textarea
+                                    value={replyDrafts[comment._id] || ""}
+                                    onChange={(e) => setReply(comment._id, e.target.value)}
+                                    rows={2}
+                                    placeholder="Write a reply..."
+                                    className="w-full rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary"
+                                  />
+                                  <div className="flex justify-end">
+                                    <Button size="sm" onClick={() => submitReply(post._id, comment._id)}>
+                                      <Send className="mr-1 h-3.5 w-3.5" /> Reply
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {(comment.replies || []).length > 0 && (
+                                <div className="mt-4 space-y-3 border-l-2 border-muted/40 pl-4">
+                                  {comment.replies.map((reply) => (
+                                    <div key={reply._id || `${comment._id}-${Math.random()}`} className="rounded-2xl bg-background p-3">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold text-foreground">{renderUser(reply.user)}</span>
+                                        <span className="text-[11px] text-muted-foreground">{formatAgo(reply.createdAt)}</span>
+                                      </div>
+                                      <p className="mt-2 text-sm text-muted-foreground">{reply.content}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="rounded-2xl border border-border bg-muted p-4">
+                          <p className="text-xs font-medium text-muted-foreground">Add a comment</p>
+                          <textarea
+                            value={commentDrafts[post._id] || ""}
+                            onChange={(e) => setComment(post._id, e.target.value)}
+                            rows={3}
+                            placeholder={isAuthenticated ? "Share helpful insights..." : "Login to comment..."}
+                            disabled={!isAuthenticated}
+                            className="mt-3 w-full rounded-2xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary"
+                          />
+                          <div className="mt-3 flex justify-end">
+                            <Button onClick={() => submitComment(post._id)} disabled={!isAuthenticated}>
+                              <Plus className="mr-1 h-3.5 w-3.5" /> Post Comment
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
