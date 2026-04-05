@@ -26,11 +26,15 @@ function authReducer(state, action) {
     case "AUTH_START":
       return { ...state, loading: true, error: null };
 
-    case "AUTH_SUCCESS":
+    case "AUTH_SUCCESS": {
+      const user = action.payload.user || {};
       return {
         ...state,
         loading: false,
-        user: action.payload.user,
+        user: {
+          ...user,
+          avatar: user.avatar ?? user.profile?.avatar ?? null,
+        },
         accessToken: action.payload.accessToken,
         twoFARequired: false,
         twoFASetupRequired: false,
@@ -39,6 +43,7 @@ function authReducer(state, action) {
         twoFASecret: null,
         error: null,
       };
+    }
 
     case "AUTH_ERROR":
       return { ...state, loading: false, error: action.payload };
@@ -65,17 +70,31 @@ function authReducer(state, action) {
         error: null,
       };
 
-    case "SESSION_RESTORED":
+    case "SESSION_RESTORED": {
+      const user = action.payload.user || {};
       return {
         ...state,
         loading: false,
-        user: action.payload.user,
+        user: {
+          ...user,
+          avatar: user.avatar ?? user.profile?.avatar ?? null,
+        },
         accessToken: action.payload.accessToken,
         error: null,
       };
+    }
 
     case "SESSION_FAILED":
       return { ...state, loading: false, user: null, accessToken: null };
+
+    case "UPDATE_USER":
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          ...action.payload,
+        },
+      };
 
     case "LOGOUT":
       return { ...initialState, loading: false };
@@ -203,6 +222,10 @@ export function AuthProvider({ children }) {
     dispatch({ type: "LOGOUT" });
   }, []);
 
+  const updateUser = useCallback((updates) => {
+    dispatch({ type: "UPDATE_USER", payload: updates });
+  }, []);
+
   const clearError = useCallback(() => dispatch({ type: "CLEAR_ERROR" }), []);
   const clear2FA   = useCallback(() => dispatch({ type: "CLEAR_2FA" }),   []);
 
@@ -216,6 +239,7 @@ export function AuthProvider({ children }) {
         googleLogin,
         complete2FA,
         logout,
+        updateUser,
         clearError,
         clear2FA,
       }}
