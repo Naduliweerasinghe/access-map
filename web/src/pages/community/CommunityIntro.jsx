@@ -1,8 +1,17 @@
 import { Link } from "react-router-dom";
-import { MessageSquare, MessageCircle, Heart, Users, Sparkles, ShieldCheck, BookOpen } from "lucide-react";
+import {
+  MessageSquare,
+  MessageCircle,
+  Heart,
+  Users,
+  Sparkles,
+  ShieldCheck,
+  BookOpen,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/authContext";
+import communityImage01 from "@/assets/CommunityImage01.jpg";
 
 export default function CommunityIntro() {
   const { user } = useAuth();
@@ -22,12 +31,20 @@ export default function CommunityIntro() {
               </div>
 
               <div className="space-y-4">
-                <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+                <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-foreground sm:text-4xl">
                   A welcoming space for people with disability to share real journeys through public places.
                 </h1>
                 <p className="max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
                   AccessMap Community brings together people who rely on accessibility every day. Share how a ramp felt, which restroom was easiest to use, when transit was seamless, and what public places made access comfortable.
                 </p>
+              </div>
+
+              <div className="overflow-hidden rounded-[32px] border border-border bg-card shadow-sm">
+                <img
+                  src={communityImage01}
+                  alt="Community members sharing accessibility experiences"
+                  className="h-auto w-full object-cover sm:min-h-[260px]"
+                />
               </div>
 
               <div className="flex flex-wrap gap-3">
