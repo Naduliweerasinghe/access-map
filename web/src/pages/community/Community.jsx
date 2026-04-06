@@ -146,19 +146,6 @@ export default function Community() {
     <>
       <main className="min-h-screen bg-background text-foreground">
         <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 md:p-7">
-            <div className="flex items-center gap-3">
-              <MessageSquare className="h-5 w-5 text-primary" />
-              <h1 className="text-2xl font-bold">Community Feed</h1>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Stay connected with accessibility updates from people in your area. Like, comment, and reply to conversations.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {isAuthenticated ? `Signed in as ${renderUser(user)}` : "Login to like posts, comment and reply."}
-            </p>
-          </div>
-
           {loading ? (
             <div className="flex justify-center py-20">
               <Spinner className="h-12 w-12 text-primary" />
