@@ -6,10 +6,12 @@ export const addCommunityComment = (postId, content) =>
   api.post(`/community/${postId}/comments`, { content });
 export const addCommunityReply = (postId, commentId, content) =>
   api.post(`/community/${postId}/comments/${commentId}/replies`, { content });
+export const createCommunityPost = (data) => api.post("/community", data);
 
 export default {
   getCommunityFeed,
   toggleCommunityLike,
   addCommunityComment,
   addCommunityReply,
+  createCommunityPost,
 };

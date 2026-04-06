@@ -11,6 +11,7 @@ import {
   toggleCommunityLike,
 } from "@/services/communityService";
 import { useAuth } from "@/context/authContext";
+import CreatePost from "./CreatePost";
 
 const formatAgo = (date) => {
   if (!date) return "";
@@ -32,6 +33,7 @@ export default function Community() {
   const [replyDrafts, setReplyDrafts] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
   const [commentOpen, setCommentOpen] = useState({});
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const fetchFeed = async () => {
     setLoading(true);
@@ -286,6 +288,24 @@ export default function Community() {
             </div>
           )}
         </section>
+
+        <button
+          type="button"
+          className="fixed bottom-6 right-6 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/20 transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50"
+          onClick={() => setIsCreateOpen(true)}
+          aria-label="Create new post"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+
+        <CreatePost
+          open={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          onPostCreated={async () => {
+            await fetchFeed();
+            setIsCreateOpen(false);
+          }}
+        />
       </main>
     </>
   );
