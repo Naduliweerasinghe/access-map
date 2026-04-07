@@ -1,23 +1,115 @@
 const CommunityPost = require('../models/CommunityPost');
 const AppError = require('../utils/AppError');
+const { uploadFile, downloadFile } = require('../config/gridfs');
 
 // business logic for community posts
 
-async function createPost(userId, { title, description, place, images }) {
+async function createPost(userId, { title, description, place, images = [], postType, pollQuestion, pollOptions }, files = []) {
   // if userId is undefined, allow anonymous post
   const data = {
     title,
     description,
     place,
-    images: images || [],
+    postType: postType || 'Text',
+    images: Array.isArray(images) ? images : images ? [images] : [],
     likes: [],
     comments: []
   };
+
+  if (postType === 'Poll' && pollQuestion) {
+    let parsedOptions = [];
+    if (Array.isArray(pollOptions)) {
+      parsedOptions = pollOptions;
+    } else if (typeof pollOptions === 'string') {
+      try {
+        parsedOptions = JSON.parse(pollOptions);
+      } catch {
+        parsedOptions = [];
+      }
+    }
+
+    const validOptions = parsedOptions
+      .map((option) => (typeof option === 'string' ? option.trim() : ''))
+      .filter(Boolean);
+
+    if (validOptions.length >= 2) {
+      data.poll = {
+        question: pollQuestion.trim(),
+        options: validOptions.map((option) => ({ label: option, votes: 0, voters: [] }))
+      };
+    }
+  }
+
   if (userId) {
     data.author = userId;
   }
 
+  if (files && files.length > 0) {
+    const baseUrl = process.env.API_URL ? process.env.API_URL.replace(/\/$/, '') : '';
+    const uploadedMedia = await Promise.all(
+      files.map(async (file) => {
+        const filename = `community-${Date.now()}-${file.originalname}`;
+        const result = await uploadFile(filename, file.buffer, {
+          mimeType: file.mimetype,
+          uploadedBy: userId ? userId.toString() : 'anonymous',
+          type: 'community_media'
+        });
+
+        const route = `/community/media/${result.fileId}`;
+        return {
+          url: baseUrl ? `${baseUrl}${route}` : `/api/v1${route}`,
+          mimeType: file.mimetype,
+          filename: file.originalname,
+          fileId: result.fileId
+        };
+      })
+    );
+
+    data.images = [...data.images, ...uploadedMedia];
+  }
+
   const post = await CommunityPost.create(data);
+  return post;
+}
+
+async function votePoll(userId, id, optionIndex) {
+  if (!userId) {
+    throw new AppError('Authentication is required to vote in polls', 401);
+  }
+
+  const post = await CommunityPost.findById(id);
+  if (!post) {
+    throw new AppError('Post not found', 404);
+  }
+
+  if (!post.poll || !Array.isArray(post.poll.options) || post.poll.options.length === 0) {
+    throw new AppError('This post is not a poll', 400);
+  }
+
+  const option = post.poll.options[optionIndex];
+  if (!option) {
+    throw new AppError('Invalid poll option', 400);
+  }
+
+  const stringUserId = userId.toString();
+  const currentOptionIndex = post.poll.options.findIndex((opt) =>
+    opt.voters?.some((voter) => voter?.toString() === stringUserId)
+  );
+
+  if (currentOptionIndex !== -1 && currentOptionIndex !== optionIndex) {
+    const previousOption = post.poll.options[currentOptionIndex];
+    previousOption.voters = previousOption.voters.filter((voter) => voter.toString() !== stringUserId);
+    previousOption.votes = previousOption.voters.length;
+  }
+
+  if (!option.voters?.some((voter) => voter?.toString() === stringUserId)) {
+    option.voters = option.voters || [];
+    option.voters.push(userId);
+  }
+
+  option.votes = option.voters.length;
+
+  await post.save();
   return post;
 }
 
@@ -27,6 +119,14 @@ async function getFeed() {
     .populate('author', 'firstName lastName profile.profilePicture')
     .lean();
   return posts;
+}
+
+async function getMedia(fileId) {
+  const fileObj = await downloadFile(fileId);
+  if (!fileObj) {
+    throw new AppError('Media not found', 404);
+  }
+  return fileObj;
 }
 
 async function getMyPosts(userId) {
@@ -120,6 +220,7 @@ async function replyToComment(userId, id, commentId, content) {
 
 module.exports = {
   createPost,
+  votePoll,
   getFeed,
   getMyPosts,
   getPostById,
@@ -128,4 +229,5 @@ module.exports = {
   toggleLike,
   addComment,
   replyToComment,
+  getMedia,
 };

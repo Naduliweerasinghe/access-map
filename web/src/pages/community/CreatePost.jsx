@@ -41,12 +41,16 @@ const createDescription = ({ activeTab, bodyText, linkUrl, pollQuestion, pollOpt
       return mediaFiles.length > 0
         ? `Uploaded ${mediaFiles.length} file${mediaFiles.length > 1 ? "s" : ""}.`
         : "";
-    case "Link":
-      return linkUrl.trim() ? `Link: ${linkUrl.trim()}` : "";
-    case "Poll":
+    case "Link": {
+      const link = linkUrl.trim() ? `Link: ${linkUrl.trim()}` : "";
+      return bodyText.trim() ? `${link}\n${bodyText.trim()}` : link;
+    }
+    case "Poll": {
+      const options = pollOptions.filter((option) => option.trim()).map((option) => option.trim());
       return pollQuestion.trim()
-        ? `${pollQuestion.trim()} \n${pollOptions.filter(Boolean).map((option, index) => `${index + 1}. ${option.trim()}`).join(" \n")}`
+        ? `${pollQuestion.trim()}\n${options.map((option, index) => `${index + 1}. ${option}`).join("\n")}`
         : "";
+    }
     default:
       return "";
   }
@@ -179,22 +183,32 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
       return;
     }
 
-    const payload = {
-      title: title.trim(),
-      description: createDescription({ activeTab, bodyText, linkUrl, pollQuestion, pollOptions, mediaFiles }),
-    };
+    const description = createDescription({ activeTab, bodyText, linkUrl, pollQuestion, pollOptions, mediaFiles });
+    const requestPayload = new FormData();
+    requestPayload.append('title', title.trim());
+    requestPayload.append('description', description);
+    requestPayload.append('postType', activeTab);
 
-    if (activeTab === "Images & Videos") {
-      payload.images = mediaFiles.map((item) => item.file.name);
+    if (activeTab === "Poll") {
+      requestPayload.append('pollQuestion', pollQuestion.trim());
+      requestPayload.append('pollOptions', JSON.stringify(pollOptions.filter((option) => option.trim()).map((option) => option.trim())));
     }
 
-    if (activeTab === "Link") {
-      payload.description = linkUrl.trim();
+    if (activeTab === "Images & Videos") {
+      mediaFiles.forEach((item) => requestPayload.append('mediaFiles', item.file));
+    }
+
+    if (activeTab === "Link" && linkUrl.trim()) {
+      requestPayload.append('linkUrl', linkUrl.trim());
+    }
+
+    if (activeTab === "Link" && bodyText.trim()) {
+      requestPayload.append('bodyText', bodyText.trim());
     }
 
     setSubmitting(true);
     try {
-      await createCommunityPost(payload);
+      await createCommunityPost(requestPayload);
       toast.success("Post created successfully.");
       localStorage.removeItem(DRAFT_KEY);
       resetForm();

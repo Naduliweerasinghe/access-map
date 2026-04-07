@@ -54,12 +54,41 @@ const communityPostSchema = new mongoose.Schema(
       required: [true, 'Post description is required'],
       trim: true
     },
+    postType: {
+      type: String,
+      enum: ['Text', 'Images & Videos', 'Link', 'Poll'],
+      default: 'Text'
+    },
+    poll: {
+      question: {
+        type: String,
+        trim: true
+      },
+      options: [
+        {
+          label: {
+            type: String,
+            trim: true
+          },
+          votes: {
+            type: Number,
+            default: 0
+          },
+          voters: [
+            {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: 'User'
+            }
+          ]
+        }
+      ]
+    },
     // optional reference to a place/profile if desired
     place: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'AccessibilityProfile'
     },
-    images: [String],
+    images: [mongoose.Schema.Types.Mixed],
 
     // likes stored as an array of user ids to prevent duplicate likes
     likes: [

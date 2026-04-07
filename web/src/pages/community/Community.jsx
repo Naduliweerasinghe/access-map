@@ -9,6 +9,7 @@ import {
   addCommunityReply,
   getCommunityFeed,
   toggleCommunityLike,
+  voteCommunityPoll,
 } from "@/services/communityService";
 import { useAuth } from "@/context/authContext";
 import CreatePost from "./CreatePost";
@@ -79,6 +80,30 @@ export default function Community() {
     }
   };
 
+  const submitPollVote = async (postId, optionIndex) => {
+    if (!isAuthenticated) {
+      toast.error("Please log in to vote in polls.");
+      return;
+    }
+
+    try {
+      await voteCommunityPoll(postId, optionIndex);
+      toast.success("Your vote has been recorded.");
+      await fetchFeed();
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || "Unable to record your vote.");
+    }
+  };
+
+  const getPollSelection = (post) => {
+    if (!user || !post.poll?.options?.length) return -1;
+    const uid = user._id || user.id;
+    return post.poll.options.findIndex((option) =>
+      option.voters?.some((voter) => voter?.toString() === uid?.toString())
+    );
+  };
+
   const submitComment = async (postId) => {
     if (!isAuthenticated) {
       toast.error("Please log in to add a comment.");
@@ -147,7 +172,7 @@ export default function Community() {
   return (
     <>
       <main className="min-h-screen bg-background text-foreground">
-        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
           {loading ? (
             <div className="flex justify-center py-20">
               <Spinner className="h-12 w-12 text-primary" />
@@ -189,15 +214,71 @@ export default function Community() {
                   </CardHeader>
 
                   <CardContent className="space-y-4">
-                    <p className="text-sm leading-relaxed text-muted-foreground">{post.description || "No description provided."}</p>
+                    {post.postType === "Poll" && post.poll?.question ? (
+                      <div className="space-y-4 rounded-3xl border border-border bg-background p-4">
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">{post.poll.question}</p>
+                          <p className="text-xs text-muted-foreground">Tap an option to vote{isAuthenticated ? "" : " (login required)"}</p>
+                        </div>
+                        <div className="space-y-3">
+                          {post.poll.options.map((option, index) => {
+                            const totalVotes = post.poll.options.reduce((sum, opt) => sum + (opt.votes || 0), 0);
+                            const percent = totalVotes > 0 ? Math.round(((option.votes || 0) / totalVotes) * 100) : 0;
+                            const selectedIndex = getPollSelection(post);
+                            const selected = selectedIndex === index;
+
+                            return (
+                              <button
+                                key={`${post._id}-poll-option-${index}`}
+                                type="button"
+                                disabled={!isAuthenticated}
+                                onClick={() => submitPollVote(post._id, index)}
+                                className={`w-full rounded-3xl border px-4 py-4 text-left transition ${selected ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/70"} ${!isAuthenticated ? "cursor-not-allowed opacity-70" : ""}`}
+                              >
+                                <div className="flex items-center justify-between gap-4">
+                                  <span className="text-sm font-medium text-foreground">{option.label}</span>
+                                  <span className="text-xs font-semibold text-muted-foreground">{option.votes || 0} vote{(option.votes || 0) === 1 ? "" : "s"}</span>
+                                </div>
+                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                                  <div
+                                    className="h-full rounded-full bg-primary"
+                                    style={{ width: `${percent}%` }}
+                                  />
+                                </div>
+                                <div className="mt-2 text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{percent}%</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm leading-relaxed text-muted-foreground">{post.description || "No description provided."}</p>
+                    )}
 
                     {post.images?.length > 0 && (
                       <div className="overflow-hidden rounded-3xl border border-border bg-muted">
-                        <img
-                          src={post.images[0]}
-                          alt={post.title || "Community post image"}
-                          className="h-72 w-full object-cover"
-                        />
+                        {(() => {
+                          const firstMedia = post.images[0];
+                          const source =
+                            typeof firstMedia === 'string'
+                              ? firstMedia
+                              : firstMedia.url || (firstMedia.fileId ? `/api/v1/community/media/${firstMedia.fileId}` : '');
+                          const mimeType = typeof firstMedia === 'object' ? firstMedia.mimeType : undefined;
+                          const isVideo = mimeType?.startsWith('video/') || /\.(mp4|webm|ogg|mov)$/i.test(source);
+                          return isVideo ? (
+                            <video
+                              src={source}
+                              controls
+                              className="h-72 w-full object-cover"
+                            />
+                          ) : (
+                            <img
+                              src={source}
+                              alt={post.title || "Community post media"}
+                              className="h-72 w-full object-cover"
+                            />
+                          );
+                        })()}
                       </div>
                     )}
 

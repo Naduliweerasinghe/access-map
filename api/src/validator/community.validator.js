@@ -28,6 +28,34 @@ exports.validateCommunity = {
       .withMessage('Description is required')
       .isLength({ min: 3 })
       .withMessage('Description must be at least 3 characters'),
+    body('postType')
+      .optional()
+      .trim()
+      .isIn(['Text', 'Images & Videos', 'Link', 'Poll'])
+      .withMessage('Invalid post type'),
+    body('pollQuestion')
+      .if(body('postType').equals('Poll'))
+      .trim()
+      .notEmpty()
+      .withMessage('Poll question is required')
+      .isLength({ min: 3 })
+      .withMessage('Poll question must be at least 3 characters'),
+    body('pollOptions')
+      .if(body('postType').equals('Poll'))
+      .custom((value, { req }) => {
+        let options = value;
+        if (typeof options === 'string') {
+          try {
+            options = JSON.parse(options);
+          } catch {
+            throw new Error('Poll options must be a JSON array');
+          }
+        }
+        if (!Array.isArray(options) || options.filter(Boolean).length < 2) {
+          throw new Error('Poll requires at least 2 valid options');
+        }
+        return true;
+      }),
     body('place')
       .optional()
       .isMongoId()
@@ -36,6 +64,16 @@ exports.validateCommunity = {
       .optional()
       .isArray()
       .withMessage('Images must be an array of URLs'),
+    handleValidation
+  ],
+
+  votePoll: [
+    param('id').isMongoId().withMessage('Invalid post ID'),
+    body('optionIndex')
+      .notEmpty()
+      .withMessage('Poll option is required')
+      .isInt({ min: 0 })
+      .withMessage('Option index must be a zero-based integer'),
     handleValidation
   ],
 
