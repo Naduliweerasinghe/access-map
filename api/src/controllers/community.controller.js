@@ -22,10 +22,23 @@ exports.createPost = async (req, res, next) => {
       }
     }
 
-    const post = await communityService.createPost(userId, req.body);
+    const post = await communityService.createPost(userId, req.body, req.files);
     res.status(201).json({
       success: true,
       message: 'Post created successfully',
+      data: post
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.votePoll = async (req, res, next) => {
+  try {
+    const post = await communityService.votePoll(req.user._id, req.params.id, parseInt(req.body.optionIndex, 10));
+    res.status(200).json({
+      success: true,
+      message: 'Vote recorded successfully',
       data: post
     });
   } catch (error) {
@@ -111,6 +124,19 @@ exports.toggleLike = async (req, res, next) => {
       message: result.liked ? 'Post liked' : 'Post unliked',
       data: { likesCount: result.likesCount }
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get community media from GridFS
+exports.getMedia = async (req, res, next) => {
+  try {
+    const fileObj = await communityService.getMedia(req.params.fileId);
+    res.set('Content-Type', fileObj.mimeType);
+    res.set('Cache-Control', 'public, max-age=31536000');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    fileObj.stream.pipe(res);
   } catch (error) {
     next(error);
   }

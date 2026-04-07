@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const communityController = require('../controllers/community.controller');
+const upload = require('../config/multer');
 const { protect } = require('../middleware/auth');
 const { validateCommunity } = require('../validator/community.validator');
 
@@ -23,7 +24,7 @@ const { validateCommunity } = require('../validator/community.validator');
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required:
@@ -39,11 +40,11 @@ const { validateCommunity } = require('../validator/community.validator');
  *               place:
  *                 type: string
  *                 description: Optional reference to an AccessibilityProfile ID
- *               images:
+ *               mediaFiles:
  *                 type: array
  *                 items:
  *                   type: string
- *                   format: uri
+ *                   format: binary
  *     responses:
  *       201:
  *         description: Post created successfully
@@ -66,8 +67,16 @@ const { validateCommunity } = require('../validator/community.validator');
  */
 router.post(
   '/',
+  upload.array('mediaFiles', 5),
   validateCommunity.create,
   communityController.createPost
+);
+
+router.post(
+  '/:id/poll/vote',
+  protect,
+  validateCommunity.votePoll,
+  communityController.votePoll
 );
 
 /**
@@ -110,6 +119,36 @@ router.get('/', communityController.getFeed);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/mine', protect, communityController.getMyPosts);
+
+/**
+ * @swagger
+ * /api/v1/community/media/{fileId}:
+ *   get:
+ *     summary: Retrieve uploaded community media by GridFS file ID
+ *     tags: [Community]
+ *     parameters:
+ *       - in: path
+ *         name: fileId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: GridFS file identifier for the media
+ *     responses:
+ *       200:
+ *         description: Media file stream
+ *         content:
+ *           image/jpeg:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *           video/mp4:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       404:
+ *         description: Media not found
+ */
+router.get('/media/:fileId', communityController.getMedia);
 
 /**
  * @swagger
