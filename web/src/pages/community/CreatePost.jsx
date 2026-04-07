@@ -214,7 +214,7 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 px-4 py-6 backdrop-blur-sm">
-      <div className="relative mx-auto max-h-[calc(100vh-3rem)] w-full max-w-3xl overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
+      <div className="relative mx-auto flex max-h-[calc(100vh-3rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <p className="text-lg font-semibold text-foreground">Create Post</p>
@@ -230,7 +230,7 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
           </button>
         </div>
 
-        <div className="space-y-6 px-5 py-5 sm:px-6">
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           <div className="grid gap-3 sm:grid-cols-2">
             {tabItems.map((item) => {
               const Icon = item.icon;
@@ -402,7 +402,10 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+        </div>
+
+        <div className="sticky bottom-0 z-10 border-t border-border bg-card px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
               {isAuthenticated
                 ? "Save a draft to continue later or publish your post now."
