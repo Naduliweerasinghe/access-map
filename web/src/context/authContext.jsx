@@ -4,6 +4,7 @@ import {
   registerUser,
   logoutUser,
   googleLoginUser,
+  githubLoginUser,
   refreshTokenReq,
 } from "@services/authService";
 import { setAccessToken } from "@services/api";
@@ -229,6 +230,21 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const githubLogin = useCallback(async (code, redirectUri) => {
+    dispatch({ type: "AUTH_START" });
+    try {
+      const res = await githubLoginUser({ code, redirectUri });
+      const { data } = res.data;
+      setAccessToken(data.accessToken);
+      dispatch({ type: "AUTH_SUCCESS", payload: data });
+      return { success: true };
+    } catch (err) {
+      const message = err.response?.data?.message || "GitHub login failed";
+      dispatch({ type: "AUTH_ERROR", payload: message });
+      return { success: false, message };
+    }
+  }, []);
+
   const complete2FA = useCallback((data) => {
     setAccessToken(data.accessToken);
     dispatch({ type: "AUTH_SUCCESS", payload: data });
@@ -259,6 +275,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         googleLogin,
+        githubLogin,
         complete2FA,
         logout,
         updateUser,

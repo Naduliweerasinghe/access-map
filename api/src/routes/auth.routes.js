@@ -171,6 +171,56 @@ router.post(
   authController.googleLogin
 );
 
+/**
+ * @swagger
+ * /api/v1/auth/github-login:
+ *   post:
+ *     summary: Sign in with GitHub
+ *     description: Accepts a GitHub OAuth authorization code from the client and returns application JWTs.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - code
+ *               - redirectUri
+ *             properties:
+ *               code:
+ *                 type: string
+ *                 description: GitHub authorization code obtained from the callback
+ *               redirectUri:
+ *                 type: string
+ *                 format: uri
+ *                 description: The redirect URI used for GitHub authorization
+ *     responses:
+ *       200:
+ *         description: GitHub authentication successful.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       400:
+ *         description: Bad Request (missing or invalid code)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       401:
+ *         description: Unauthorized (invalid code)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  "/github-login",
+  validate(authValidator.githubLoginSchema),
+  authController.githubLogin
+);
+
 // change password for logged-in users
 /**
  * @swagger

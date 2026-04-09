@@ -4,6 +4,7 @@ import { Loader } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import GithubSignInButton from "@/components/GithubSignInButton";
 import { useAuth } from "@context/authContext";
 
 const Login = () => {
@@ -81,6 +82,7 @@ const Login = () => {
             disabled={loading}
             gBtnText={gBtnText}
           />
+          <GithubSignInButton onError={(message) => setLocalError(message)} disabled={loading} buttonText="Sign in with GitHub" />
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="h-px flex-1 bg-border" />

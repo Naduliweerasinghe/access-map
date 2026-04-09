@@ -41,11 +41,17 @@ const userSchema = new mongoose.Schema({
   },
   authProvider: {
     type: String,
-    enum: ["local", "google"],
+    enum: ["local", "google", "github"],
     default: "local",
     select: false,
   },
   googleId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    select: false,
+  },
+  githubId: {
     type: String,
     unique: true,
     sparse: true,
