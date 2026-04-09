@@ -160,6 +160,30 @@ const googleLogin = async (req, res, next) => {
   }
 };
 
+const githubLogin = async (req, res, next) => {
+  try {
+    const { code, redirectUri } = req.body;
+    const { user, accessToken, refreshToken } = await authService.githubLogin(code, redirectUri);
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user,
+        accessToken,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 // Two factor authentication helpers ---------------------------------------------------
 
 const enableTwoFA = async (req, res, next) => {
@@ -228,6 +252,7 @@ module.exports = {
   login,
   verifyEmail,
   googleLogin,
+  githubLogin,
   forgotPassword,
   resetPassword,
   changePassword,

@@ -17,6 +17,11 @@ const googleLoginSchema = Joi.object({
   idToken: Joi.string().required(),
 });
 
+const githubLoginSchema = Joi.object({
+  code: Joi.string().required(),
+  redirectUri: Joi.string().uri().required(),
+});
+
 const forgotPasswordSchema = Joi.object({
   email: Joi.string().email().lowercase().trim().required(),
 });
@@ -46,6 +51,7 @@ module.exports = {
   registerSchema,
   loginSchema,
   googleLoginSchema,
+  githubLoginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   changePasswordSchema,

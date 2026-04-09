@@ -163,6 +163,10 @@ const login = async (email, password) => {
     throw new AppError("Invalid email or password", 401);
   }
 
+  if (!user.password) {
+    throw new AppError("This account was created using Social Login. Please log in with Google/GitHub or reset your password.", 401);
+  }
+
   const isMatch = await user.matchPassword(password);
   if (!isMatch) {
     throw new AppError("Invalid email or password", 401);
@@ -289,6 +293,141 @@ const googleLogin = async (idToken) => {
   await user.save({ validateBeforeSave: false });
 
   // Generate tokens
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+
+  return {
+    user: {
+      id: user._id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+      profile: {
+        avatar: user.profile?.avatar || null,
+      },
+    },
+    accessToken,
+    refreshToken,
+  };
+};
+
+const getGithubAccessToken = async (code, redirectUri) => {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+  const githubRedirectUri = redirectUri || process.env.GITHUB_REDIRECT_URI;
+
+  if (!clientId || !clientSecret || !githubRedirectUri) {
+    throw new AppError("GitHub OAuth is not configured", 500);
+  }
+
+  try {
+    const response = await axios.post(
+      "https://github.com/login/oauth/access_token",
+      {
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        redirect_uri: githubRedirectUri,
+      },
+      {
+        headers: { Accept: "application/json" },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    throw new AppError("Unable to exchange GitHub code for access token", 401);
+  }
+};
+
+const fetchGithubProfile = async (accessToken) => {
+  try {
+    const [profileResponse, emailsResponse] = await Promise.all([
+      axios.get("https://api.github.com/user", {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/vnd.github.v3+json",
+        },
+      }),
+      axios.get("https://api.github.com/user/emails", {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/vnd.github.v3+json",
+        },
+      }),
+    ]);
+
+    const profile = profileResponse.data || {};
+    const emails = Array.isArray(emailsResponse.data) ? emailsResponse.data : [];
+    const primaryEmail = emails.find((item) => item.primary && item.verified)?.email
+      || emails.find((item) => item.verified)?.email
+      || profile.email;
+
+    if (!primaryEmail) {
+      throw new AppError("GitHub account email not available or verified", 400);
+    }
+
+    const fullName = profile.name ? profile.name.trim() : "";
+    const [firstName, ...rest] = fullName ? fullName.split(" ") : [profile.login || ""];
+    const lastName = rest.join(" ");
+
+    return {
+      id: profile.id?.toString(),
+      email: primaryEmail,
+      firstName: firstName || profile.login || "",
+      lastName: lastName || "",
+      avatar: profile.avatar_url || null,
+      githubLogin: profile.login || null,
+    };
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    throw new AppError("Unable to load GitHub profile", 401);
+  }
+};
+
+const githubLogin = async (code, redirectUri) => {
+  if (!code) {
+    throw new AppError("GitHub authorization code is required", 400);
+  }
+
+  const tokenResult = await getGithubAccessToken(code, redirectUri);
+  const githubToken = tokenResult.access_token;
+
+  if (!githubToken) {
+    throw new AppError("Invalid GitHub authorization code", 401);
+  }
+
+  const profile = await fetchGithubProfile(githubToken);
+
+  let user = await User.findOne({
+    $or: [{ githubId: profile.id }, { email: profile.email }],
+  });
+
+  if (!user) {
+    user = await User.create({
+      email: profile.email,
+      githubId: profile.id,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      isVerified: true,
+      authProvider: "github",
+    });
+    console.log(`New user registered via GitHub: ${user.email} (ID: ${user._id})`);
+  } else {
+    if (!user.githubId) user.githubId = profile.id;
+    if (!user.isVerified) user.isVerified = true;
+    if (!user.authProvider) user.authProvider = "github";
+    if (!user.firstName && profile.firstName) user.firstName = profile.firstName;
+    if (!user.lastName && profile.lastName) user.lastName = profile.lastName;
+    console.log(`Existing user logged in via GitHub: ${user.email} (ID: ${user._id})`);
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
@@ -497,6 +636,7 @@ module.exports = {
   login,
   verifyEmail,
   googleLogin,
+  githubLogin,
   verifyGoogleIdToken,
   forgotPassword,
   resetPassword,

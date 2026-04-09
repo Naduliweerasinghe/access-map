@@ -6,6 +6,7 @@ import Home from "@pages/Home"
 import Login from "@pages/auth/Login"
 import Register from "@pages/auth/Register"
 import ForgotPassword from "@pages/auth/ForgotPassword"
+import GithubCallback from "@pages/auth/GithubCallback"
 import ResetPassword from "@pages/auth/ResetPassword"
 import TwoFactorAuth from "@pages/auth/TwoFactorAuth"
 import Profile from "@pages/Profile"
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/2fa" element={<TwoFactorAuth />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/auth/github-callback" element={<GithubCallback />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>

@@ -4,6 +4,7 @@ export const loginUser = (data) => api.post("/auth/login", data);
 export const registerUser = (data) => api.post("/auth/register", data);
 export const logoutUser = () => api.post("/auth/logout");
 export const googleLoginUser = (idToken) => api.post("/auth/google-login", { idToken });
+export const githubLoginUser = (data) => api.post("/auth/github-login", data);
 export const refreshTokenReq = () => api.post("/auth/refresh-token");
 export const forgotPassword = (email) => api.post("/auth/forgot-password", { email });
 export const resetPassword = (data) => api.post("/auth/reset-password", data);
@@ -17,6 +18,7 @@ export default {
   registerUser,
   logoutUser,
   googleLoginUser,
+  githubLoginUser,
   refreshTokenReq,
   forgotPassword,
   resetPassword,
