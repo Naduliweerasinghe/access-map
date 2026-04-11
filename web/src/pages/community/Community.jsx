@@ -53,8 +53,8 @@ export default function Community() {
   const [posts, setPosts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
-  
   const [activeTab, setActiveTab ] = useState('all'); // 'all', 'reviews', 'discussions'
+  const [likeLoading, setLikeLoading] = useState({});
   const [commentDrafts, setCommentDrafts] = useState({});
   const [replyDrafts, setReplyDrafts] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
@@ -110,11 +110,43 @@ export default function Community() {
   const toggleComments = (postId) => setCommentOpen((prev) => ({ ...prev, [postId]: !prev[postId] }));
 
   const submitLike = async (postId) => {
-    if (!isAuthenticated) return toast.error("Please log in to like posts.");
+    if (!isAuthenticated) {
+      toast.error("Please log in to like posts.");
+      return;
+    }
+
+    setLikeLoading((prev) => ({ ...prev, [postId]: true }));
     try {
       await toggleCommunityLike(postId);
-      await fetchData();
-    } catch (error) { toast.error("Like failed.") }
+      const uid = user?._id || user?.id;
+      
+      // Update local state for immediate feedback
+      setPosts((prev) =>
+        prev.map((post) => {
+          if (post._id !== postId) return post;
+
+          const alreadyLiked = post.likes?.some((like) =>
+            (like?._id || like || "").toString() === uid?.toString()
+          );
+
+          const nextLikes = alreadyLiked
+            ? (post.likes || []).filter(
+                (like) => (like?._id || like || "").toString() !== uid?.toString()
+              )
+            : [...(post.likes || []), uid];
+
+          return { ...post, likes: nextLikes };
+        })
+      );
+      
+      // Also potentially update reviews if they share the same like endpoint (though they usually use toggleHelpful)
+      // For now, most activities in Community feed that are 'discussions' use this.
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || "Could not update like status.");
+    } finally {
+      setLikeLoading((prev) => ({ ...prev, [postId]: false }));
+    }
   };
 
   const submitPollVote = async (postId, optionIndex) => {
@@ -168,7 +200,7 @@ export default function Community() {
         <div className="max-w-5xl mx-auto px-6 py-6 space-y-4">
            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div className="space-y-1">
-                 <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+                 <h1 className="text-3xl font-black tracking-tight flex items-center gap-3 text-slate-900">
                    <Sparkles className="text-primary" />
                    Campus Pulse
                  </h1>
@@ -176,11 +208,11 @@ export default function Community() {
               </div>
               
               <div className="flex gap-2">
-                 <div className="bg-muted/50 rounded-2xl px-4 py-2 text-center">
-                    <div className="text-sm font-black">{stats.experts}</div>
+                 <div className="bg-muted/50 rounded-2xl px-4 py-2 text-center border">
+                    <div className="text-sm font-black text-slate-900">{stats.experts}</div>
                     <div className="text-[8px] font-bold uppercase text-muted-foreground">Experts</div>
                  </div>
-                 <div className="bg-primary/5 rounded-2xl px-4 py-2 text-center">
+                 <div className="bg-primary/5 rounded-2xl px-4 py-2 text-center border border-primary/10">
                     <div className="text-sm font-black text-primary">{stats.helpful}</div>
                     <div className="text-[8px] font-bold uppercase text-primary/60">Helpfuls</div>
                  </div>
@@ -292,9 +324,10 @@ export default function Community() {
                         <button
                           type="button"
                           onClick={() => submitLike(item._id)}
-                          className={`inline-flex h-11 items-center gap-2 rounded-2xl px-5 text-xs font-black uppercase transition-all ${isLiked(item) ? "bg-emerald-100 text-emerald-700" : "bg-muted/50 hover:bg-muted text-muted-foreground border"}`}
+                          disabled={Boolean(likeLoading[item._id])}
+                          className={`inline-flex h-11 items-center gap-2 rounded-2xl px-5 text-xs font-black uppercase transition-all ${isLiked(item) ? "bg-emerald-100 text-emerald-700 font-black border-emerald-200" : "bg-muted/50 hover:bg-muted text-muted-foreground border"} ${likeLoading[item._id] ? "opacity-50 cursor-not-allowed" : ""}`}
                         >
-                          <Heart size={14} className={isLiked(item) ? "fill-current" : ""} />
+                          {likeLoading[item._id] ? <Loader2 className="animate-spin h-3 w-3" /> : <Heart size={14} className={isLiked(item) ? "fill-current" : ""} />}
                           {item.likes?.length || 0}
                         </button>
                         <button
@@ -355,7 +388,7 @@ export default function Community() {
                         </div>
                       )}
 
-                      {/* Comments section (similar to original logic but re-styled for consistency) */}
+                      {/* Comments section */}
                       {commentOpen[item._id] && (
                         <div className="pt-6 border-t space-y-4">
                            <div className="space-y-4">
@@ -372,7 +405,7 @@ export default function Community() {
                            
                            <div className="relative pt-2">
                               <textarea 
-                                className="w-full bg-white border rounded-[2rem] p-4 pr-14 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
+                                className="w-full bg-white border rounded-[2rem] p-4 pr-14 text-sm outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none font-medium"
                                 rows={1}
                                 placeholder="Add a comment..."
                                 value={commentDrafts[item._id] || ""}
@@ -380,7 +413,7 @@ export default function Community() {
                               />
                               <Button 
                                 size="icon" 
-                                className="absolute right-2 bottom-2 rounded-full h-10 w-10"
+                                className="absolute right-2 bottom-2 rounded-full h-10 w-10 shadow-lg"
                                 onClick={() => submitComment(item._id)}
                               >
                                 <Send size={18} />
