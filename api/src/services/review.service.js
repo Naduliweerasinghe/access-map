@@ -1,9 +1,11 @@
 'use strict';
 
 const LocationReview = require('../models/LocationReview');
+const User = require('../models/User');
 const mongoose = require('mongoose');
 const { uploadFile } = require('../config/gridfs');
 const AppError = require('../utils/AppError');
+const gamification = require('../utils/gamification');
 
 /**
  * Recalculates the average stars across the LocationReview model based on embedded userReviews
@@ -123,12 +125,25 @@ const addReview = async (userId, data) => {
         review: review || {}
     };
 
+    const isFirstReview = location.totalReviews === 0;
+    const hasDiverseNeeds = newReview.categoryRatings && ['wheelchair','visual','hearing','cognitive']
+      .every((key) => newReview.categoryRatings[key] !== undefined && newReview.categoryRatings[key] !== null);
+
     location.userReviews.push(newReview);
     location.totalReviews = location.userReviews.length;
     location.lastReviewDate = new Date();
 
     await recalculateAverages(location);
     await location.save();
+
+    await gamification.awardPoints(userId, 'review');
+    if (isFirstReview) {
+        await gamification.awardPoints(userId, 'first_review_place');
+    }
+    if (hasDiverseNeeds) {
+        await User.findByIdAndUpdate(userId, { $inc: { 'stats.diverseNeedsReviewed': 1 } });
+    }
+
     return location;
 };
 
@@ -215,6 +230,7 @@ const toggleHelpful = async (reviewId, userId) => {
     review.helpfulVotes = (review.helpfulVotes || 0) + 1;
 
     await location.save();
+    await gamification.awardPoints(review.userId, 'helpful_vote');
     return { helpfulVotes: review.helpfulVotes };
 };
 
@@ -249,6 +265,7 @@ const uploadReviewPhoto = async (reviewId, userId, file) => {
     review.review.photos.push(photoUrl);
 
     await location.save();
+    await gamification.awardPoints(userId, 'photo');
     return review;
 };
 

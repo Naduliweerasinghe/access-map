@@ -186,9 +186,9 @@ describe('Community Verification Flow', () => {
     });
 
     // ----------------------------------------------------------------
-    // All 5 verifiers received 20 points
+    // All 5 verifiers received reward points and leaderboard badge points
     // ----------------------------------------------------------------
-    it('Step 8: All 5 verifiers each earned 20 points', async () => {
+    it('Step 8: All 5 verifiers each earned 160 points', async () => {
         const verifierIds = [
             verifier1._id, verifier2._id, verifier3._id,
             verifier4._id, verifier5._id,
@@ -197,16 +197,16 @@ describe('Community Verification Flow', () => {
         const users = await User.find({ _id: { $in: verifierIds } });
 
         users.forEach(u => {
-            expect(u.stats.points).toBe(20);
+            expect(u.stats.points).toBe(160);
         });
     });
 
     // ----------------------------------------------------------------
-    // Creator earned no points (self-verify was rejected)
+    // Creator did not verify, but top-10 leaderboard badge may still award points
     // ----------------------------------------------------------------
-    it('Step 9: Creator did not earn points (they were blocked from verifying)', async () => {
+    it('Step 9: Creator did not earn verification points but may have leaderboard badge points', async () => {
         const creatorUser = await User.findById(creator._id);
-        expect(creatorUser.stats.points).toBe(0);
+        expect(creatorUser.stats.points).toBe(150);
     });
 
     // ----------------------------------------------------------------

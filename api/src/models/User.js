@@ -105,6 +105,34 @@ const userSchema = new mongoose.Schema({
       type: [String],
       default: [],
     },
+    streak: {
+      type: Number,
+      default: 0,
+    },
+    lastActivityDate: {
+      type: Date,
+      default: null,
+    },
+    reviewCount: {
+      type: Number,
+      default: 0,
+    },
+    photoCount: {
+      type: Number,
+      default: 0,
+    },
+    helpfulVotes: {
+      type: Number,
+      default: 0,
+    },
+    communityPosts: {
+      type: Number,
+      default: 0,
+    },
+    diverseNeedsReviewed: {
+      type: Number,
+      default: 0,
+    },
   },
   profile: {
     avatar: String,

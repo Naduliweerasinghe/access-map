@@ -2,6 +2,7 @@ const axios = require('axios');
 const CommunityPost = require('../models/CommunityPost');
 const AppError = require('../utils/AppError');
 const { uploadFile, downloadFile } = require('../config/gridfs');
+const gamification = require('../utils/gamification');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL = process.env.GEMINI_API_URL;
@@ -190,6 +191,9 @@ async function createPost(userId, { title, description, place, images = [], post
   }
 
   const post = await CommunityPost.create(data);
+  if (userId) {
+    await gamification.awardPoints(userId, 'community_post');
+  }
   return post;
 }
 

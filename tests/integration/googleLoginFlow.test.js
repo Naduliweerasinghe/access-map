@@ -15,6 +15,15 @@ describe('authService.googleLogin', () => {
     // ensure User methods are jest functions so we can stub them
     User.findOne = jest.fn();
     User.create = jest.fn();
+    User.findById = jest.fn().mockReturnValue({
+      select: jest.fn().mockResolvedValue({ stats: { lastActivityDate: null, badges: [] } }),
+    });
+    User.findByIdAndUpdate = jest.fn().mockResolvedValue({});
+    User.find = jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      select: jest.fn().mockResolvedValue([]),
+    });
     // mock axios get call
     axios.get = jest.fn();
   });

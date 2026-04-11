@@ -7,7 +7,7 @@ const {
   passwordResetToken,
 } = require("../config/token");
 const AppError = require("../utils/AppError");
-const { withGamification, awardBadge } = require('../utils/gamification');
+const { withGamification, awardBadge, awardPoints } = require('../utils/gamification');
 const emailUtil = require("../utils/email");
 const { verifyEmailTemplate } = require("../utils/templates/emailTemplates");
 const crypto = require("crypto");
@@ -236,6 +236,7 @@ const login = async (email, password) => {
 
   user.lastLoginAt = new Date();
   await user.save({ validateBeforeSave: false });
+  await awardPoints(user._id, 'daily_login');
 
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
@@ -298,6 +299,8 @@ const googleLogin = async (idToken) => {
 
   user.lastLoginAt = new Date();
   await user.save({ validateBeforeSave: false });
+
+  await awardPoints(user._id, 'daily_login');
 
   // Generate tokens
   const accessToken = generateAccessToken(user);

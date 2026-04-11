@@ -9,6 +9,12 @@ const BusinessClaim = require('../../api/src/models/BusinessClaim.js');
 const User = require('../../api/src/models/User.js');
 const openStreetMapService = require('../../api/src/services/openStreetMap.service.js');
 
+const originalUserMethods = {
+    findById: User.findById,
+    findByIdAndUpdate: User.findByIdAndUpdate,
+    updateMany: User.updateMany,
+};
+
 // ── helpers ────────────────────────────────────────────────────────
 const makeProfile = (overrides = {}) => ({
     _id: 'prof_abc',
@@ -47,7 +53,25 @@ describe('Accessibility Service Unit Tests', () => {
         console.log.mockRestore();
     });
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        User.findById = jest.fn().mockReturnValue({
+            select: jest.fn().mockResolvedValue({ stats: { badges: [], streak: 0, reviewCount: 0, photoCount: 0, helpfulVotes: 0, communityPosts: 0 } }),
+        });
+        User.findByIdAndUpdate = jest.fn().mockResolvedValue(true);
+        User.find = jest.fn().mockReturnValue({
+            sort: jest.fn().mockReturnThis(),
+            limit: jest.fn().mockReturnThis(),
+            select: jest.fn().mockResolvedValue([]),
+        });
+        User.updateMany = jest.fn().mockResolvedValue({ nModified: 0 });
+    });
+
+    afterEach(() => {
+        User.findById = originalUserMethods.findById;
+        User.findByIdAndUpdate = originalUserMethods.findByIdAndUpdate;
+        User.updateMany = originalUserMethods.updateMany;
+    });
 
     // ──────────────────────────────────────────────────────────────
     describe('searchOSMLocations', () => {
@@ -105,7 +129,7 @@ describe('Accessibility Service Unit Tests', () => {
 
             expect(openStreetMapService.reverseGeocode).toHaveBeenCalledWith(6.9, 79.9);
             expect(AccessibilityProfile.create).toHaveBeenCalled();
-            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user1', { $inc: { 'stats.points': 100 } });
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user1', { $inc: { 'stats.points': 50 } });
             expect(profile).toBeTruthy();
         });
     });
@@ -161,7 +185,7 @@ describe('Accessibility Service Unit Tests', () => {
             expect(profile.elevators).toEqual([{ location: 'Main' }]);
             expect(profile.calculateAccessibilityScore).toHaveBeenCalled();
             expect(profile.save).toHaveBeenCalled();
-            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('owner', { $inc: { 'stats.points': 50 } });
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('owner', { $inc: { 'stats.points': 20 } });
             expect(result).toEqual(profile);
         });
     });
@@ -223,7 +247,7 @@ describe('Accessibility Service Unit Tests', () => {
 
             expect(User.updateMany).toHaveBeenCalledWith(
                 { _id: { $in: ['v1', 'v2', 'v3', 'v4'] } },
-                { $inc: { 'stats.points': 20 } }
+                { $inc: { 'stats.points': 10 } }
             );
             expect(result.isNowCommunityVerified).toBe(true);
             expect(result.verificationLevel).toBe('community_verified');

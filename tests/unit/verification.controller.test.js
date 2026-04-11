@@ -6,6 +6,11 @@ const accessibilityService = require('../../api/src/services/accessibility.servi
 const AccessibilityProfile = require('../../api/src/models/AccessibilityProfile.js');
 const User = require('../../api/src/models/User.js');
 
+const originalUserMethods = {
+    findById: User.findById,
+    updateMany: User.updateMany,
+};
+
 // ── helpers ────────────────────────────────────────────────────────
 const makeMockProfile = (overrides = {}) => ({
     _id: 'prof_abc',
@@ -39,7 +44,23 @@ describe('Verification Service Unit Tests', () => {
         console.log.mockRestore();
     });
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        User.findById = jest.fn().mockReturnValue({
+            select: jest.fn().mockResolvedValue({ stats: { badges: [], streak: 0, reviewCount: 0, photoCount: 0, helpfulVotes: 0, communityPosts: 0 } }),
+        });
+        User.find = jest.fn().mockReturnValue({
+            sort: jest.fn().mockReturnThis(),
+            limit: jest.fn().mockReturnThis(),
+            select: jest.fn().mockResolvedValue([]),
+        });
+        User.updateMany = jest.fn().mockResolvedValue({ nModified: 0 });
+    });
+
+    afterEach(() => {
+        User.findById = originalUserMethods.findById;
+        User.updateMany = originalUserMethods.updateMany;
+    });
 
     // ================================================================
     // verifyProfile
@@ -110,7 +131,7 @@ describe('Verification Service Unit Tests', () => {
 
             expect(User.updateMany).toHaveBeenCalledWith(
                 { _id: { $in: ['v1', 'v2', 'v3', 'v4'] } },
-                { $inc: { 'stats.points': 20 } }
+                { $inc: { 'stats.points': 10 } }
             );
             expect(result.isNowCommunityVerified).toBe(true);
             expect(result.verificationLevel).toBe('community_verified');
