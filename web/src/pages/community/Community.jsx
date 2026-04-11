@@ -32,6 +32,7 @@ export default function Community() {
   const { isAuthenticated, user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [likeLoading, setLikeLoading] = useState({});
   const [commentDrafts, setCommentDrafts] = useState({});
   const [replyDrafts, setReplyDrafts] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
@@ -73,12 +74,32 @@ export default function Community() {
       return;
     }
 
+    setLikeLoading((prev) => ({ ...prev, [postId]: true }));
     try {
       await toggleCommunityLike(postId);
-      await fetchFeed();
+      const uid = user?._id || user?.id;
+      setPosts((prev) =>
+        prev.map((post) => {
+          if (post._id !== postId) return post;
+
+          const alreadyLiked = post.likes?.some((like) =>
+            (like?._id || like || "").toString() === uid?.toString()
+          );
+
+          const nextLikes = alreadyLiked
+            ? (post.likes || []).filter(
+                (like) => (like?._id || like || "").toString() !== uid?.toString()
+              )
+            : [...(post.likes || []), uid];
+
+          return { ...post, likes: nextLikes };
+        })
+      );
     } catch (error) {
       console.error(error);
       toast.error(error?.response?.data?.message || "Could not update like status.");
+    } finally {
+      setLikeLoading((prev) => ({ ...prev, [postId]: false }));
     }
   };
 
@@ -250,7 +271,8 @@ export default function Community() {
                       <button
                         type="button"
                         onClick={() => submitLike(post._id)}
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"}`}
+                        disabled={Boolean(likeLoading[post._id])}
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"} ${likeLoading[post._id] ? "cursor-not-allowed opacity-70" : ""}`}
                       >
                         <Heart className="h-4 w-4" />
                         {isLiked(post) ? "Unlike" : "Like"}
