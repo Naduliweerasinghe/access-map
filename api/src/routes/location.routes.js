@@ -154,6 +154,8 @@ router.post(
     locationController.uploadLocationPhoto
 );
 
+router.post('/:id/photos/:fileId/analyze', protect, locationController.analyzeLocationPhoto);
+
 /**
  * @swagger
  * /api/v1/locations/photos/{fileId}:

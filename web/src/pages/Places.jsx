@@ -1,577 +1,466 @@
-import { useEffect, useMemo, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
-
-import {
-  Search,
-  AlertCircle,
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap, useMapEvents, Marker } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import { 
+  Search, 
+  MapPin, 
+  Map as MapIcon, 
+  List as ListIcon, 
+  Plus, 
+  Navigation, 
+  Star, 
+  Filter, 
+  Sparkles,
   Loader2,
-  CheckCircle2,
-  Plus,
-  LogIn,
-  BadgeCheck,
-  ShieldCheck,
-  Award,
-  Star,
-} from "lucide-react";
+  Settings2,
+  Compass,
+  Plane,
+  ArrowUpCircle,
+  User,
+  X
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { getAllLocations, searchOSM, getNearbyLocations } from '@/services/locationService';
+import { CategoryFilter } from '@/components/discovery/CategoryFilter';
+import { LocationReviewSheet } from '@/components/discovery/LocationReviewSheet';
+import { QuickAddModal } from '@/components/discovery/QuickAddModal';
+import { toast } from 'react-hot-toast';
+import L from 'leaflet';
+import icon from 'leaflet/dist/images/marker-icon.png';
+import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@components/ui/card";
-import { Input } from "@components/ui/input";
-import { Button } from "@components/ui/button";
-import { useAuth } from "@context/authContext";
-import { fetchLocations } from "@services/locationService";
-import { getLocationByOsmId } from "@services/locationService";
-import {
-  searchOSM,
-  getAccessibilityProfile,
-  createAccessibilityProfile,
-  verifyAccessibilityProfile,
-  getAccessibilityVerificationStatus,
-} from "@services/accessibilityService";
+let DefaultIcon = L.icon({
+    iconUrl: icon,
+    shadowUrl: iconShadow,
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
 
-const defaultCenter = [6.9271, 79.8612];
+L.Marker.prototype.options.icon = DefaultIcon;
 
-function getPlacePosition(place) {
-  const coords = place?.coordinates?.coordinates;
-  if (!Array.isArray(coords) || coords.length < 2) return null;
-
-  const [lng, lat] = coords;
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-
-  return [lat, lng];
-}
-
-function getRating(place) {
-  return place?.ratings?.overall?.average ?? 0;
-}
-
-function formatCategory(category) {
-  if (!category) return "Unknown";
-  return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
-}
-
-function mapToProfileCategory(result) {
-  const source = `${result?.category || ""} ${result?.type || ""}`.toLowerCase();
-
-  if (source.includes("hospital") || source.includes("clinic") || source.includes("doctor")) return "hospital";
-  if (source.includes("university") || source.includes("college")) return "university";
-  if (source.includes("school")) return "school";
-  if (source.includes("restaurant") || source.includes("food_court")) return "restaurant";
-  if (source.includes("cafe") || source.includes("coffee")) return "cafe";
-  if (source.includes("bank") || source.includes("atm")) return "bank";
-  if (source.includes("hotel") || source.includes("hostel")) return "hotel";
-  if (source.includes("office") || source.includes("company")) return "office";
-  if (source.includes("library")) return "library";
-  if (source.includes("museum")) return "museum";
-  if (source.includes("theatre") || source.includes("theater") || source.includes("cinema")) return "theater";
-  if (source.includes("park") || source.includes("garden")) return "park";
-  if (source.includes("station") || source.includes("bus") || source.includes("rail")) return "transit_station";
-  if (source.includes("mall") || source.includes("supermarket") || source.includes("shop")) return "shopping_mall";
-  if (source.includes("government") || source.includes("municipal") || source.includes("ministry")) return "government_office";
-  if (source.includes("stadium") || source.includes("sports") || source.includes("gym")) return "sports_facility";
-
-  return "other";
-}
-
-function OSMSearchSection({ onSelect }) {
-  const [osmSearch, setOsmSearch] = useState("");
-  const [osmResults, setOsmResults] = useState([]);
-  const [osmLoading, setOsmLoading] = useState(false);
-  const [osmError, setOsmError] = useState("");
-  const [selectedOsmId, setSelectedOsmId] = useState(null);
-
-  const debouncedSearch = useMemo(() => {
-    let timeoutId;
-    return (query) => {
-      clearTimeout(timeoutId);
-      if (query.trim().length < 3) {
-        setOsmResults([]);
-        setSelectedOsmId(null);
-        return;
-      }
-
-      setOsmLoading(true);
-      setOsmError("");
-
-      timeoutId = setTimeout(async () => {
-        try {
-          const response = await searchOSM(query);
-          setOsmResults(response.data?.data?.results || []);
-          if (response.data?.data?.results?.length > 0 && !selectedOsmId) {
-            setSelectedOsmId(response.data.data.results[0].osmId);
-          }
-        } catch (err) {
-          setOsmError(err.response?.data?.message || "Failed to search OSM");
-          setOsmResults([]);
-        } finally {
-          setOsmLoading(false);
-        }
-      }, 300);
-    };
-  }, [selectedOsmId]);
-
-  const handleSearch = (e) => {
-    const value = e.target.value;
-    setOsmSearch(value);
-    debouncedSearch(value);
-  };
-
-  const handleSelectOSM = (result) => {
-    setSelectedOsmId(result.osmId);
-    onSelect(result);
-  };
-
-  return (
-    <Card className="border-border/70 bg-card/90 shadow-lg backdrop-blur">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Search className="h-4 w-4 text-primary" />
-          Find a place on OpenStreetMap
-        </CardTitle>
-        <CardDescription>
-          Search for locations, then open details and contribute accessibility verification.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="relative">
-          <Input
-            value={osmSearch}
-            onChange={handleSearch}
-            placeholder="Try 'cafe', 'hospital', 'university'..."
-            className="h-11 rounded-xl bg-background px-4 text-base pr-10"
-          />
-          {osmLoading ? (
-            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-          ) : null}
-        </div>
-
-        {osmError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-            <span>{osmError}</span>
-          </div>
-        ) : null}
-
-        {osmResults.length > 0 ? (
-          <div className="max-h-48 overflow-auto space-y-2 rounded-lg border border-border/70 bg-background p-3">
-            {osmResults.map((result) => (
-              <button
-                key={`${result.osmType}-${result.osmId}`}
-                onClick={() => handleSelectOSM(result)}
-                className={`w-full rounded-lg border p-3 text-left transition-all text-sm ${
-                  selectedOsmId === result.osmId
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/40 hover:bg-muted/40"
-                }`}
-              >
-                <div className="font-semibold text-foreground">{result.name}</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {result.address?.city ? `${result.address.city}, ` : ""}
-                  {result.category}
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-function OSMResultDetail({ result, onClose }) {
-  const { isAuthenticated, user } = useAuth();
-  const [profile, setProfile] = useState(null);
-  const [location, setLocation] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState("");
-  const [verificationStatus, setVerificationStatus] = useState(null);
-  const [verificationLoading, setVerificationLoading] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [verifyError, setVerifyError] = useState("");
-  const [verifySuccessMessage, setVerifySuccessMessage] = useState("");
-  const [showPointsAnimation, setShowPointsAnimation] = useState(false);
-  const [alreadyVerifiedByMe, setAlreadyVerifiedByMe] = useState(false);
-
-  const currentUserId = user?.id || user?._id || null;
-
-  const loadVerificationStatus = async (profileId) => {
-    if (!profileId) return;
-    setVerificationLoading(true);
-    try {
-      const statusRes = await getAccessibilityVerificationStatus(profileId);
-      setVerificationStatus(statusRes.data?.data || null);
-    } catch {
-      setVerificationStatus(null);
-    } finally {
-      setVerificationLoading(false);
-    }
-  };
-
+// Helper component to control map view
+function MapController({ center, zoom }) {
+  const map = useMap();
   useEffect(() => {
-    const fetchDetails = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        if (result.accessibilityProfileId) {
-          const profileRes = await getAccessibilityProfile(result.accessibilityProfileId);
-          const profileData = profileRes.data?.data;
-          setProfile(profileData);
-          await loadVerificationStatus(profileData?._id);
-        }
-
-        if (result.osmId) {
-          try {
-            const locationRes = await getLocationByOsmId(result.osmId);
-            setLocation(locationRes.data?.data);
-          } catch {
-            setLocation(null);
-          }
-        }
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load details");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDetails();
-  }, [result]);
-
-  useEffect(() => {
-    if (!profile || !currentUserId) {
-      setAlreadyVerifiedByMe(false);
-      return;
-    }
-
-    const verifiedList = profile?.verification?.verifiedBy || [];
-    const hasVerified = verifiedList.some((entry) => {
-      const verifierId =
-        typeof entry?.userId === "object"
-          ? entry?.userId?._id || entry?.userId?.id
-          : entry?.userId;
-      return verifierId && String(verifierId) === String(currentUserId);
-    });
-
-    setAlreadyVerifiedByMe(hasVerified);
-  }, [profile, currentUserId]);
-
-  const handleCreate = async () => {
-    if (!isAuthenticated) return;
-
-    setIsCreating(true);
-    setCreateError("");
-    try {
-      const payload = {
-        locationName: result.name,
-        category: mapToProfileCategory(result),
-        coordinates: {
-          latitude: result.latitude,
-          longitude: result.longitude,
-        },
-        osmId: String(result.osmId),
-        osmType: result.osmType,
-        address: {
-          street: result.address?.street || "",
-          city: result.address?.city || "",
-          district: result.address?.district || "",
-          province: result.address?.province || "",
-          country: result.address?.country || "Sri Lanka",
-        },
-      };
-
-      const response = await createAccessibilityProfile(payload);
-      const createdProfile = response.data?.data;
-      setProfile(createdProfile);
-      await loadVerificationStatus(createdProfile?._id);
-    } catch (err) {
-      setCreateError(err.response?.data?.message || "Failed to create profile. Please try again.");
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const handleVerifyPlace = async () => {
-    if (!isAuthenticated || !profile?._id) return;
-    setVerifying(true);
-    setVerifyError("");
-    setVerifySuccessMessage("");
-
-    try {
-      const verifyRes = await verifyAccessibilityProfile(profile._id);
-      const verifyData = verifyRes.data?.data || {};
-
-      setVerificationStatus((prev) => ({
-        ...(prev || {}),
-        verificationLevel: verifyData.verificationLevel,
-        communityVerificationCount: verifyData.communityVerificationCount,
-        remainingForCommunityVerification: Math.max(0, 5 - (verifyData.communityVerificationCount || 0)),
-      }));
-
-      setVerifySuccessMessage(verifyRes.data?.message || "Verification recorded.");
-      setAlreadyVerifiedByMe(true);
-      setShowPointsAnimation(true);
-      setTimeout(() => setShowPointsAnimation(false), 1200);
-    } catch (verifyErr) {
-      setVerifyError(verifyErr.response?.data?.message || "Unable to verify this place right now.");
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const verificationLevel = verificationStatus?.verificationLevel;
-  const isVerified = verificationLevel === "community_verified" || verificationLevel === "official_verified";
-
-  if (loading) {
-    return (
-      <Card className="border-border/70 bg-card/90 shadow-lg">
-        <CardHeader>
-          <div className="h-6 w-40 bg-muted animate-pulse rounded" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="h-4 w-full bg-muted animate-pulse rounded" />
-            <div className="h-4 w-3/4 bg-muted animate-pulse rounded" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card className="border-border/70 bg-card/90 shadow-lg">
-      <CardHeader className="pb-3 flex items-start justify-between">
-        <div>
-          <CardTitle className="text-lg">{result.name}</CardTitle>
-          <CardDescription className="mt-1">
-            {result.category ? formatCategory(result.category) : "Unknown"} • {result.address?.city || "Unknown location"}
-          </CardDescription>
-        </div>
-        <Button variant="ghost" size="sm" onClick={onClose} className="text-muted-foreground hover:text-foreground">
-          ✕
-        </Button>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        {profile ? (
-          <div className="rounded-lg border border-green-200 bg-green-50 p-4">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-green-900">Accessibility Profile Exists</h3>
-                {verificationLoading ? (
-                  <p className="text-xs text-green-800 mt-2">Checking verification status...</p>
-                ) : isVerified ? (
-                  <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                    <BadgeCheck className="h-4 w-4" />
-                    Community Verified
-                  </div>
-                ) : (
-                  <div className="mt-2 space-y-2">
-                    <p className="text-xs text-green-800">
-                      {verificationStatus?.communityVerificationCount || 0}/5 community verifications
-                    </p>
-                    {isAuthenticated ? (
-                      <div className="relative inline-flex">
-                        <Button
-                          size="sm"
-                          onClick={handleVerifyPlace}
-                          disabled={verifying || alreadyVerifiedByMe || isVerified}
-                          className="h-8 rounded-full bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                        >
-                          {verifying ? (
-                            <>
-                              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                              Verifying...
-                            </>
-                          ) : alreadyVerifiedByMe ? (
-                            <>
-                              <BadgeCheck className="mr-1.5 h-3.5 w-3.5" />
-                              Already verified by you
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-                              Verify this place
-                            </>
-                          )}
-                        </Button>
-
-                        {showPointsAnimation ? (
-                          <span className="pointer-events-none absolute -right-2 -top-6 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-700 animate-bounce">
-                            <Award className="h-3.5 w-3.5" />
-                            +20 Points
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-full border-emerald-400 px-3 text-xs text-emerald-800 hover:bg-emerald-100"
-                        onClick={() => (window.location.href = "/login")}
-                      >
-                        Log in to verify
-                      </Button>
-                    )}
-                    {verifyError ? <p className="text-xs text-red-600">{verifyError}</p> : null}
-                    {verifySuccessMessage ? <p className="text-xs text-emerald-700">{verifySuccessMessage}</p> : null}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {createError ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>{createError}</span>
-              </div>
-            ) : null}
-
-            {isAuthenticated ? (
-              <Button onClick={handleCreate} disabled={isCreating} className="w-full bg-primary hover:bg-primary/90">
-                {isCreating ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Creating Profile...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Accessibility Profile
-                  </>
-                )}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                className="w-full border-blue-300 text-blue-700 hover:bg-blue-100"
-                onClick={() => (window.location.href = "/login")}
-              >
-                <LogIn className="h-4 w-4 mr-2" />
-                Sign In to Continue
-              </Button>
-            )}
-          </div>
-        )}
-
-        {location ? (
-          <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
-            <h4 className="text-sm font-semibold text-foreground">Location Reviews</h4>
-            <p className="text-xs text-muted-foreground mt-1">
-              {location.totalReviews || 0} review{(location.totalReviews || 0) !== 1 ? "s" : ""}
-            </p>
-            {location.ratings?.overall?.average ? (
-              <div className="flex items-center gap-1 mt-2">
-                <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-500" />
-                <span className="text-sm font-semibold">{location.ratings.overall.average.toFixed(1)}</span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
+    map.setView(center, zoom);
+  }, [center, zoom, map]);
+  return null;
 }
 
 export default function Places() {
+  const fixedFeatureDefs = [
+    { id: 'hasRamp', label: 'Ramp', icon: Plane },
+    { id: 'hasElevator', label: 'Elevator', icon: ArrowUpCircle },
+    { id: 'hasAccessibleRestroom', label: 'Restroom', icon: User },
+  ];
+
   const [places, setPlaces] = useState([]);
-  const [selectedOsmResult, setSelectedOsmResult] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedFeatures, setSelectedFeatures] = useState({
+     hasRamp: false,
+     hasElevator: false,
+     hasAccessibleRestroom: false
+  });
+  const [viewMode, setViewMode] = useState('map'); // 'map' or 'list'
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  
+  const defaultCenter = [6.9271, 79.8612]; // Colombo
+  const [mapCenter, setMapCenter] = useState(defaultCenter);
+  const [mapZoom, setMapZoom] = useState(13);
+
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [pickedCoords, setPickedCoords] = useState(null);
+  const [importData, setImportData] = useState(null);
+
+  const loadPlaces = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await getAllLocations(selectedCategory);
+      setPlaces(res.data.data || []);
+    } catch (error) {
+       console.error("Failed to load places", error);
+       toast.error("Cloud not load campus locations");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedCategory]);
 
   useEffect(() => {
-    const loadPlaces = async () => {
-      setLoading(true);
-      setError("");
+    loadPlaces();
+  }, [loadPlaces]);
 
+  const dynamicFeatureDefs = useMemo(() => {
+    const unique = new Set();
+    places.forEach((place) => {
+      const extras = place?.quickAccessibility?.additionalFeatures;
+      if (Array.isArray(extras)) {
+        extras.forEach((feature) => {
+          const normalized = String(feature || '').trim();
+          if (normalized) unique.add(normalized);
+        });
+      }
+    });
+
+    return Array.from(unique)
+      .sort((a, b) => a.localeCompare(b))
+      .map((feature) => ({ id: `custom:${feature}`, label: feature, isCustom: true }));
+  }, [places]);
+
+  const allFeatureDefs = useMemo(
+    () => [...fixedFeatureDefs, ...dynamicFeatureDefs],
+    [dynamicFeatureDefs]
+  );
+
+  // Handle Search
+  const [osmResults, setOsmResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  useEffect(() => {
+    if (!searchQuery) {
+      setOsmResults([]);
+      return;
+    }
+    
+    const delayDebounceFn = setTimeout(async () => {
+      setIsSearching(true);
       try {
-        const response = await fetchLocations({ all: true });
-        setPlaces(response.data?.data || []);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load places");
+        const res = await searchOSM(searchQuery);
+        // Deduplicate: Don't show OSM results that we already have in our DB
+        const dbKeys = new Set(places.map(p => `${p.locationName.toLowerCase()}-${p.address.toLowerCase().slice(0, 20)}`));
+        const filteredOsm = (res.data || []).filter(item => {
+           const key = `${item.display_name?.split(',')[0].toLowerCase()}-${item.display_name?.toLowerCase().slice(0, 20)}`;
+           return !dbKeys.has(key);
+        });
+
+        setOsmResults(filteredOsm.map(item => ({
+             ...item,
+             _id: item.osm_id?.toString(), // Use OSM ID as ID for non-DB items
+             locationName: item.display_name?.split(',')[0],
+             address: item.display_name,
+             category: item.type || item.class || 'Other',
+             coordinates: { coordinates: [item.lon, item.lat] },
+             isOsm: true
+        })));
+      } catch (e) {
+        console.error("OSM search failed", e);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery, places]);
+
+  const filteredPlaces = useMemo(() => {
+    let results = places;
+    
+    // Filter by Search Query
+    if (searchQuery) {
+        results = results.filter(p => 
+            p.locationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.address.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+    }
+    
+    // Filter by Category
+    if (selectedCategory) {
+        results = results.filter(p => p.category === selectedCategory);
+    }
+    
+    // Filter by Accessibility Features
+    const activeFeatures = Object.keys(selectedFeatures).filter(f => selectedFeatures[f]);
+    if (activeFeatures.length > 0) {
+        results = results.filter(p => 
+           activeFeatures.every((featureKey) => {
+             if (featureKey.startsWith('custom:')) {
+               const customLabel = featureKey.replace('custom:', '').toLowerCase();
+               const extras = Array.isArray(p.quickAccessibility?.additionalFeatures)
+                 ? p.quickAccessibility.additionalFeatures
+                 : [];
+               return extras.some((item) => String(item || '').trim().toLowerCase() === customLabel);
+             }
+             return Boolean(p.quickAccessibility?.[featureKey]);
+           })
+        );
+    }
+    
+    return [...results, ...osmResults];
+  }, [places, searchQuery, osmResults, selectedCategory, selectedFeatures]);
+
+  const handleLocationClick = (location) => {
+    if (location.isOsm) {
+       setImportData(location);
+       setPickedCoords({ lat: location.coordinates.coordinates[1], lng: location.coordinates.coordinates[0] });
+       setIsQuickAddOpen(true);
+       toast.success(`Importing ${location.locationName}...`);
+       return;
+    }
+
+    setSelectedLocation(location);
+    if (location.coordinates?.coordinates) {
+       setMapCenter([location.coordinates.coordinates[1], location.coordinates.coordinates[0]]);
+       setMapZoom(16);
+    }
+    if (viewMode === 'list') setViewMode('map');
+  };
+
+  const handleNearby = async () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setLoading(true);
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      const { latitude, longitude } = position.coords;
+      setMapCenter([latitude, longitude]);
+      setMapZoom(15);
+      
+      try {
+        const res = await getNearbyLocations(latitude, longitude);
+        setPlaces(res.data.data || []);
+        toast.success(`Found ${res.data.data.length} places near you!`);
+      } catch (error) {
+        toast.error("Failed to find nearby places");
       } finally {
         setLoading(false);
       }
-    };
+    }, () => {
+      toast.error("Permission denied to access location");
+      setLoading(false);
+    });
+  };
 
-    loadPlaces();
-  }, []);
-
-  const mapPlaces = useMemo(() => places.filter((place) => getPlacePosition(place)), [places]);
+  // Internal Map Click Handler
+  const MapClickHandler = () => {
+    useMapEvents({
+      click: (e) => {
+        // Only trigger if we didn't click on a marker (which handles its own state)
+        // We can check the original event target
+        if (e.originalEvent.target.classList.contains('leaflet-container')) {
+           setImportData(null); 
+           if (!isQuickAddOpen) {
+              setPickedCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
+              setIsQuickAddOpen(true);
+              toast.success("Ready to add this spot!");
+            } else {
+              setPickedCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
+            }
+        }
+      },
+    });
+    return null;
+  };
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(0,0,0,0.06),_transparent_36%),linear-gradient(180deg,_rgba(255,255,255,0.96),_rgba(246,247,248,1))] text-foreground">
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        {error ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
+    <div className="flex flex-col md:flex-row h-screen bg-background overflow-hidden">
+      {/* Sidebar/List View */}
+      <aside className={`w-full md:w-[450px] flex flex-col border-r bg-card transition-all duration-500 z-30 ${viewMode === 'map' ? 'hidden md:flex' : 'flex'}`}>
+        <div className="p-6 space-y-6 pt-12">
+          <div className="flex items-center justify-between">
+             <div className="space-y-1">
+                <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+                  <Sparkles className="text-primary" />
+                  Explore
+                </h1>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{filteredPlaces.length} Locations Found</p>
+             </div>
           </div>
-        ) : null}
+          
+          <div className="relative group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={20} />
+            <Input 
+              placeholder="Search by name or address..." 
+              className="pl-12 h-14 rounded-2xl bg-muted/30 border-none focus-visible:ring-primary/20 text-lg"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
 
-        <OSMSearchSection onSelect={setSelectedOsmResult} />
+          <CategoryFilter 
+            activeCategory={selectedCategory} 
+            onSelect={setSelectedCategory} 
+          />
 
-        {selectedOsmResult ? (
-          <OSMResultDetail result={selectedOsmResult} onClose={() => setSelectedOsmResult(null)} />
-        ) : null}
+          {/* Quick Feature Filters */}
+          <div className="flex flex-wrap gap-2 py-2">
+             {allFeatureDefs.map((feature) => (
+               <Button
+                 key={feature.id}
+                 variant={selectedFeatures[feature.id] ? "default" : "outline"}
+                 size="sm"
+                 onClick={() => setSelectedFeatures(prev => ({ ...prev, [feature.id]: !prev[feature.id] }))}
+                 className="rounded-full text-[10px] h-8 font-bold uppercase tracking-wider"
+               >
+                 {feature.icon ? <feature.icon size={12} className="mr-1" /> : null}
+                 {feature.label}
+               </Button>
+             ))}
+          </div>
+        </div>
 
-        {loading ? (
-          <div className="h-[70vh] w-full animate-pulse rounded-3xl bg-muted" />
-        ) : (
-          <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
-            <div className="h-[70vh] w-full">
-              <MapContainer center={defaultCenter} zoom={11} scrollWheelZoom className="h-full w-full">
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                {mapPlaces.map((place) => {
-                  const position = getPlacePosition(place);
-                  const rating = getRating(place);
-
-                  return (
-                    <CircleMarker
-                      key={place._id}
-                      center={position}
-                      radius={8}
-                      pathOptions={{
-                        color: "#2563eb",
-                        fillColor: "#3b82f6",
-                        fillOpacity: 0.85,
-                        weight: 2,
-                      }}
-                    >
-                      <Popup>
-                        <div className="min-w-56 space-y-1">
-                          <h3 className="font-semibold">{place.locationName}</h3>
-                          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                            {formatCategory(place.category)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">{place.address}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Rating: {rating ? rating.toFixed(1) : "No rating yet"}
-                          </p>
-                        </div>
-                      </Popup>
-                    </CircleMarker>
-                  );
-                })}
-              </MapContainer>
+        <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-4 no-scrollbar">
+          {loading ? (
+             <div className="flex flex-col items-center justify-center py-20 gap-4">
+                <Loader2 className="animate-spin text-primary" size={32} />
+                <p className="text-muted-foreground font-bold animate-pulse uppercase tracking-widest text-[10px]">Scanning Campus...</p>
+             </div>
+          ) : filteredPlaces.length > 0 ? (
+            filteredPlaces.map((place) => (
+              <div 
+                key={place._id} 
+                className={`p-6 rounded-[2.5rem] border transition-all duration-300 group cursor-pointer ${
+                  selectedLocation?._id === place._id 
+                    ? 'bg-primary/5 border-primary shadow-xl shadow-primary/5' 
+                    : 'bg-muted/10 border-transparent hover:bg-muted/30'
+                }`}
+                onClick={() => handleLocationClick(place)}
+              >
+                <div className="flex justify-between items-start">
+                  <div className="space-y-1">
+                    <Badge variant="outline" className="text-[9px] font-black uppercase tracking-tighter border-muted-foreground/30">{place.category}</Badge>
+                    <h3 className="text-xl font-bold leading-tight group-hover:text-primary transition-colors flex items-center gap-2">
+                      {place.locationName}
+                      {!place.isOsm && (
+                         <Badge className="bg-primary/10 text-primary border-none text-[8px] h-4 font-black px-1 uppercase">Community</Badge>
+                      )}
+                    </h3>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium italic">
+                      <MapPin size={10} className="text-primary" />
+                      {place.address || 'Sri Lanka'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-black text-primary flex items-center gap-1">
+                      {place.ratings?.overall?.average?.toFixed(1) || '0.0'}
+                      <Star size={14} className="fill-yellow-400 text-yellow-400" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-20 px-8">
+               <Compass size={48} className="mx-auto text-muted-foreground/20 mb-4" />
+               <p className="text-muted-foreground font-bold">No locations found</p>
+               <p className="text-xs text-muted-foreground/60 mt-2">Try adjusting your search or filters</p>
             </div>
-          </div>
-        )}
-      </section>
-    </main>
+          )}
+        </div>
+      </aside>
+
+      {/* Map View Section */}
+      <main className={`flex-1 relative transition-all duration-500 ${viewMode === 'list' ? 'hidden md:block' : 'block'}`}>
+        <MapContainer 
+          center={mapCenter} 
+          zoom={mapZoom} 
+          style={{ height: "100%", width: "100%" }}
+          className="z-10"
+          zoomControl={false}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          
+          <MapController center={mapCenter} zoom={mapZoom} />
+          <MapClickHandler />
+
+          {/* Temporary Picker Marker */}
+          {isQuickAddOpen && pickedCoords && (
+             <Marker position={[pickedCoords.lat, pickedCoords.lng]} />
+          )}
+
+          {filteredPlaces.map((place) => {
+            const pos = place.coordinates?.coordinates;
+            if (!pos) return null;
+            const isSelected = selectedLocation?._id === place._id;
+
+            return (
+              <CircleMarker
+                key={place._id}
+                center={[pos[1], pos[0]]}
+                radius={isSelected ? 12 : 8}
+                pathOptions={{
+                  fillColor: isSelected ? "#2563eb" : "#3b82f6",
+                  color: "white",
+                  weight: 3,
+                  fillOpacity: 0.9,
+                }}
+                eventHandlers={{
+                  click: () => handleLocationClick(place)
+                }}
+              >
+                <Popup className="premium-popup">
+                  <div className="p-1 min-w-[150px]">
+                    <h4 className="font-bold text-sm">{place.locationName}</h4>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 uppercase tracking-wider font-bold">{place.category}</p>
+                    <div className="mt-2 flex items-center justify-between border-t pt-2">
+                       <div className="flex items-center gap-1 font-bold text-xs">
+                          <Star size={10} className="fill-yellow-400 text-yellow-400" />
+                          {place.ratings?.overall?.average?.toFixed(1) || '0.0'}
+                       </div>
+                    </div>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+
+        {/* Floating Map Controls */}
+        <div className="absolute top-6 right-6 z-20 flex flex-col gap-3">
+          <Button 
+            className="rounded-2xl h-12 px-4 bg-background/90 backdrop-blur border text-foreground shadow-2xl hover:bg-background font-bold gap-2"
+            variant="ghost" 
+            onClick={() => setViewMode(viewMode === 'map' ? 'list' : 'map')}
+          >
+            {viewMode === 'map' ? <ListIcon size={18} /> : <MapIcon size={18} />}
+            <span className="hidden sm:inline lowercase text-[10px] font-black tracking-widest uppercase">{viewMode === 'map' ? 'List' : 'Map'}</span>
+          </Button>
+
+          <Button 
+            className="rounded-2xl h-12 w-12 bg-primary text-white shadow-2xl shadow-primary/40 hover:scale-105 transition-transform"
+            onClick={handleNearby}
+          >
+            <Compass size={22} className={loading && viewMode === 'map' ? 'animate-spin' : ''} />
+          </Button>
+        </div>
+
+        {/* Selection Indicator Tip */}
+        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+           <div className="bg-background/90 backdrop-blur shadow-2xl border px-6 py-3 rounded-full flex items-center gap-3 animate-bounce">
+              <div className="w-2 h-2 rounded-full bg-primary animate-ping" />
+              <span className="text-[10px] font-bold tracking-tight text-foreground uppercase tracking-widest">Select a pin to see details</span>
+           </div>
+        </div>
+      </main>
+
+      {/* Side Overlay Sheets */}
+      {selectedLocation && (
+        <LocationReviewSheet 
+          location={selectedLocation} 
+          onClose={() => setSelectedLocation(null)} 
+        />
+      )}
+
+      {/* Modals */}
+      <QuickAddModal 
+        isOpen={isQuickAddOpen} 
+        onClose={() => {
+           setIsQuickAddOpen(false);
+           setPickedCoords(null);
+           setImportData(null);
+        }} 
+        initialCoords={pickedCoords}
+        importData={importData}
+        onRefresh={loadPlaces}
+      />
+    </div>
   );
 }

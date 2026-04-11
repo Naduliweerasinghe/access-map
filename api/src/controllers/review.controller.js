@@ -23,6 +23,23 @@ exports.createReview = async (req, res, next) => {
 };
 
 /**
+ * @route   GET /api/v1/reviews
+ * @desc    Get all reviews across all locations (Recent Feed)
+ * @access  Public
+ */
+exports.getAllReviews = async (req, res, next) => {
+    try {
+        const reviews = await reviewService.getAllReviews();
+        res.status(200).json({
+            success: true,
+            data: reviews
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
  * @route   PUT /api/v1/reviews/:id
  * @desc    Update a specific review
  * @access  Private
@@ -127,6 +144,44 @@ exports.uploadReviewPhoto = async (req, res, next) => {
             success: true,
             message: 'Photo uploaded to review successfully',
             data: review
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   POST /api/v1/reviews/:id/photos/:fileId/analyze
+ * @desc    Re-run AI analysis for a review photo
+ * @access  Private
+ */
+exports.analyzeReviewPhoto = async (req, res, next) => {
+    try {
+        const result = await reviewService.analyzeReviewPhoto(req.params.id, req.user._id, req.params.fileId);
+
+        res.status(200).json({
+            success: true,
+            message: 'Review photo analyzed successfully',
+            data: result
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * @route   POST /api/v1/reviews/:id/report
+ * @desc    Report a review
+ * @access  Private
+ */
+exports.reportReview = async (req, res, next) => {
+    try {
+        const { reason } = req.body;
+        const result = await reviewService.reportReview(req.params.id, req.user._id, reason);
+        res.status(200).json({
+            success: true,
+            message: 'Review reported successfully',
+            data: result
         });
     } catch (error) {
         next(error);

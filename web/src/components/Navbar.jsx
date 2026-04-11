@@ -16,12 +16,12 @@ import {
   LogIn,
   UserPlus,
   Bell,
+  ShieldCheck,
 } from "lucide-react"
 
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
-  { label: "Reviews", to: "/review", icon: Star },
-  { label: "Community", to: "/community/intro", icon: Users },
+  { label: "Community", to: "/community", icon: Users },
 ]
 
 export default function Navbar() {
@@ -169,6 +169,13 @@ export default function Navbar() {
                       >
                         <User className="h-4 w-4 text-muted-foreground" />
                         My Profile
+                      </Link>
+                      <Link
+                        to="/expert-dashboard"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                        Expert Dashboard
                       </Link>
                       <button
                         onClick={handleLogout}

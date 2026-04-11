@@ -169,17 +169,29 @@ router.delete(
 
 /**
  * @swagger
+ * /api/v1/reviews:
+ *   get:
+ *     summary: Get all reviews (Global Feed)
+ *     tags: [Reviews]
+ *     responses:
+ *       200:
+ *         description: Success
+ */
+router.get(
+    '/',
+    reviewController.getAllReviews
+);
+
+/**
+ * @swagger
  * /api/v1/reviews/location/{locationId}:
  *   get:
  *     summary: Get all reviews for a specific location
- *     description: Retrieve all reviews for a location using either its Mongo ID or OpenStreetMap ID.
  *     tags: [Reviews]
  *     parameters:
  *       - in: path
  *         name: locationId
  *         required: true
- *         schema:
- *           type: string
  *     responses:
  *       200:
  *         description: Success
@@ -247,5 +259,33 @@ router.post(
     },
     reviewController.uploadReviewPhoto
 );
+
+router.post('/:id/photos/:fileId/analyze', protect, reviewController.analyzeReviewPhoto);
+
+/**
+ * @swagger
+ * /api/v1/reviews/{id}/report:
+ *   post:
+ *     summary: Report a review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               reason:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Review reported successfully
+ */
+router.post('/:id/report', protect, reviewController.reportReview);
 
 module.exports = router;
