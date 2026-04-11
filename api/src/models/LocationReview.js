@@ -25,24 +25,10 @@ const reviewSchema = new mongoose.Schema({
         text: { type: String, trim: true },
         photos: [{ type: String }] // Array of Cloudinary URLs specific to this review
     },
-    photoAnalyses: [{
-        url: { type: String, trim: true },
-        aiTags: [{ type: String, trim: true }],
-        summary: { type: String, trim: true },
-        confidence: { type: Number, min: 0, max: 1 },
-        analyzedAt: { type: Date, default: Date.now }
-    }],
     helpfulVotes: {
         type: Number,
         default: 0
-    },
-    votedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    reports: [{
-        userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-        reason: { type: String, trim: true },
-        createdAt: { type: Date, default: Date.now }
-    }],
-    isFlagged: { type: Boolean, default: false }
+    }
 }, { timestamps: true });
 
 const locationReviewSchema = new mongoose.Schema({
@@ -85,8 +71,7 @@ const locationReviewSchema = new mongoose.Schema({
         hasElevator: { type: Boolean, default: false },
         hasAccessibleRestroom: { type: Boolean, default: false },
         hasAccessibleParking: { type: Boolean, default: false },
-        hasWideEntrance: { type: Boolean, default: false },
-        additionalFeatures: [{ type: String, trim: true }]
+        hasWideEntrance: { type: Boolean, default: false }
     },
 
     // Star Ratings (Aggregated from user reviews)
@@ -103,11 +88,6 @@ const locationReviewSchema = new mongoose.Schema({
         url: { type: String, required: true },
         uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
         aiTags: [{ type: String }],  // e.g., ['ramp', 'wide_door', 'parking']
-        analysis: {
-            summary: { type: String, trim: true },
-            confidence: { type: Number, min: 0, max: 1 },
-            analyzedAt: { type: Date }
-        },
         uploadedAt: { type: Date, default: Date.now }
     }],
 

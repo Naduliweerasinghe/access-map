@@ -173,19 +173,3 @@ exports.quickAddLocation = async (req, res, next) => {
         next(error);
     }
 };
-
-/**
- * @route   POST /api/v1/locations/:id/photos/:fileId/analyze
- */
-exports.analyzeLocationPhoto = async (req, res, next) => {
-    try {
-        const result = await locationService.analyzeLocationPhoto(req.params.id, req.params.fileId);
-        res.status(200).json({
-            success: true,
-            message: 'Photo analyzed successfully',
-            data: result
-        });
-    } catch (error) {
-        next(error);
-    }
-};

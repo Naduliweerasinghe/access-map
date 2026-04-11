@@ -13,15 +13,7 @@ const makeFakeUser = (overrides = {}) => ({
     lastName: 'User',
     phone: '1234567890',
     role: 'user',
-    stats: { 
-        points: 100,
-        badges: [],
-        level: 'Contributor',
-        icon: 'Pencil',
-        progress: 0,
-        nextLevel: 'Accessibility Advocate',
-        nextLevelPoints: 250
-    },
+    stats: { points: 100 },
     profile: { profilePicture: 'pic.jpg' },
     accessibilityNeeds: [],
     lastLoginAt: new Date('2025-01-01'),
