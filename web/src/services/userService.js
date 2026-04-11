@@ -1,6 +1,8 @@
 import api from "@services/api";
 
 export const getUserById = (id) => api.get(`/users/${id}`);
+export const getCurrentUser = () => api.get('/users/me');
+export const getLeaderboard = (limit = 10) => api.get(`/users/leaderboard?limit=${limit}`);
 export const updateProfile = (data) => api.patch('/users/me', data);
 export const uploadAvatar = (file) => {
   const formData = new FormData();

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import GithubSignInButton from "@/components/GithubSignInButton";
 import { useAuth } from "@context/authContext";
+import AccessMapLogo from "@assets/access-map-logo.png";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -72,8 +73,9 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
-        <h1 className="text-2xl font-bold text-foreground mb-6">Sign in to your account</h1>
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-8 shadow-lg">
+        <img src={AccessMapLogo} alt="Access Map Logo" className="w-24 h-24 mb-1 mx-auto" />
+        <h1 className="text-2xl font-bold text-foreground mb-6 text-center">Sign in to your account</h1>
 
         <div className="space-y-4">
           <GoogleSignInButton

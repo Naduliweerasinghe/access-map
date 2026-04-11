@@ -99,8 +99,12 @@ const userSchema = new mongoose.Schema({
   stats: {
     points: {
       type: Number,
-      default: 0
-    }
+      default: 0,
+    },
+    badges: {
+      type: [String],
+      default: [],
+    },
   },
   profile: {
     avatar: String,
