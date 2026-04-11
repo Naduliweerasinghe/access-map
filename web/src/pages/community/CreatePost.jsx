@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
-import { X, FileText, ImagePlus, Link2, BarChart3, Plus, Trash2 } from "lucide-react";
+import { X, FileText, ImagePlus, Link2, BarChart3, Plus, Trash2, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/authContext";
-import { createCommunityPost } from "@/services/communityService";
+import { analyzeCommunityPost, createCommunityPost } from "@/services/communityService";
 
 const tabItems = [
   {
@@ -68,6 +68,8 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [mediaFiles, setMediaFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -102,6 +104,8 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
     setPollQuestion("");
     setPollOptions(["", ""]);
     setMediaFiles([]);
+    setAnalysisResult(null);
+    setAnalyzing(false);
   };
 
   const closeModal = () => {
@@ -160,6 +164,10 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
     setPollOptions((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  useEffect(() => {
+    setAnalysisResult(null);
+  }, [activeTab, title, bodyText, linkUrl, pollQuestion, pollOptions, mediaFiles]);
+
   const canSubmit = useMemo(() => {
     if (!title.trim()) return false;
     if (activeTab === "Text") return bodyText.trim().length > 0;
@@ -172,6 +180,40 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
     return false;
   }, [activeTab, title, bodyText, linkUrl, pollQuestion, pollOptions, mediaFiles]);
 
+  const handleReview = async () => {
+    if (!isAuthenticated) {
+      toast.error("Please sign in before reviewing your post.");
+      return;
+    }
+
+    if (!canSubmit) {
+      toast.error("Please fill in all required fields before reviewing.");
+      return;
+    }
+
+    const payload = {
+      title: title.trim(),
+      description: createDescription({ activeTab, bodyText, linkUrl, pollQuestion, pollOptions, mediaFiles }),
+      postType: activeTab,
+      linkUrl: linkUrl.trim(),
+      bodyText: bodyText.trim(),
+      pollQuestion: pollQuestion.trim(),
+      pollOptions: pollOptions.filter((option) => option.trim()).map((option) => option.trim()),
+    };
+
+    setAnalyzing(true);
+    setAnalysisResult(null);
+    try {
+      const response = await analyzeCommunityPost(payload);
+      setAnalysisResult(response.data.data);
+    } catch (error) {
+      console.error(error);
+      toast.error(error?.response?.data?.message || "Unable to analyze post. Please try again.");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!isAuthenticated) {
       toast.error("Please sign in before posting.");
@@ -180,6 +222,16 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
 
     if (!canSubmit) {
       toast.error("Please fill in all required fields before posting.");
+      return;
+    }
+
+    if (!analysisResult) {
+      toast.error("Review the post first before confirming creation.");
+      return;
+    }
+
+    if (!analysisResult.isSuitable) {
+      toast.error("This post is not suitable for the accessibility community. Please update your content.");
       return;
     }
 
@@ -416,10 +468,26 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
             </div>
           </div>
 
-        </div>
+          </div>
 
-        <div className="sticky bottom-0 z-10 border-t border-border bg-card px-5 py-4 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {analysisResult ? (
+            <div className={`rounded-3xl border p-4 ${analysisResult.isSuitable ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+              <div className="flex items-start gap-3">
+                {analysisResult.isSuitable ? (
+                  <CheckCircle2 className="mt-1 h-5 w-5" />
+                ) : (
+                  <AlertTriangle className="mt-1 h-5 w-5" />
+                )}
+                <div>
+                  <p className="font-semibold">{analysisResult.isSuitable ? 'Post approved for accessibility community' : 'Post not suitable for this community'}</p>
+                  <p className="mt-1 text-sm text-inherit">{analysisResult.reason}</p>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="sticky bottom-0 z-10 border-t border-border bg-card px-5 py-4 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
               {isAuthenticated
                 ? "Save a draft to continue later or publish your post now."
@@ -436,10 +504,17 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
               </Button>
               <Button
                 type="button"
-                onClick={handleSubmit}
-                disabled={submitting || !canSubmit || !isAuthenticated}
+                onClick={handleReview}
+                disabled={analyzing || submitting || !canSubmit || !isAuthenticated}
               >
-                {submitting ? "Posting..." : "Post"}
+                {analyzing ? "Analyzing..." : "Review post"}
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSubmit}
+                disabled={submitting || !analysisResult?.isSuitable || !isAuthenticated}
+              >
+                {submitting ? "Posting..." : "Confirm Create Post"}
               </Button>
             </div>
           </div>
