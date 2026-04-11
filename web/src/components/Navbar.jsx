@@ -159,8 +159,8 @@ export default function Navbar() {
                         {user?.email}
                       </p>
                       {user?.stats?.points !== undefined ? (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {user.stats.points} points • {user.stats.level || 'Novice'}
+                        <p className="mt-1 text-xs text-muted-foreground flex justify-center bg-gray-100 rounded">
+                          {user.stats.points} pts • {user.stats.level || 'Novice'}
                         </p>
                       ) : null}
                     </div>

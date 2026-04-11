@@ -5,6 +5,7 @@ const require = createRequire(import.meta.url);
 const mongoose = require('mongoose');
 const LocationReview = require('../../api/src/models/LocationReview.js');
 const fileUpload = require('../../api/src/config/gridfs.js');
+const gamification = require('../../api/src/utils/gamification.js');
 
 // MOCK BEFORE REQUIRING SERVICE
 jest.spyOn(fileUpload, 'uploadFile').mockResolvedValue({ fileId: 'mock456' });
@@ -14,11 +15,18 @@ const ReviewService = require('../../api/src/services/review.service.js');
 describe('Review Service Unit Tests', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        jest.spyOn(gamification, 'awardPoints').mockResolvedValue(5);
         // Mock mongoose connection state
         Object.defineProperty(mongoose.connection, 'readyState', {
             get: jest.fn(() => 1),
             configurable: true
         });
+    });
+
+    afterEach(() => {
+        if (gamification.awardPoints.mockRestore) {
+            gamification.awardPoints.mockRestore();
+        }
     });
 
     describe('toggleHelpful', () => {

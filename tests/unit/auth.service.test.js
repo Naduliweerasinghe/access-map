@@ -10,6 +10,14 @@ const OTPAuth = require('../../api/node_modules/otpauth');
 const QRCode = require('../../api/node_modules/qrcode');
 const authService = require('../../api/src/services/auth.service.js');
 
+const originalUserMethods = {
+    findById: User.findById,
+    findOne: User.findOne,
+    findByIdAndUpdate: User.findByIdAndUpdate,
+    find: User.find,
+    create: User.create,
+};
+
 // ── helpers ─────────────────────────────────────────────────────────
 const makeFakeUser = (overrides = {}) => ({
     _id: 'user123',
@@ -51,7 +59,28 @@ describe('Auth Service Unit Tests', () => {
         console.log.mockRestore();
     });
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        User.findById = jest.fn().mockReturnValue({
+            select: jest.fn().mockResolvedValue({ stats: { lastActivityDate: null, badges: [] } }),
+        });
+        User.findByIdAndUpdate = jest.fn().mockResolvedValue({});
+        User.find = jest.fn().mockReturnValue({
+            sort: jest.fn().mockReturnThis(),
+            limit: jest.fn().mockReturnThis(),
+            select: jest.fn().mockResolvedValue([]),
+        });
+        User.findOne = jest.fn();
+        User.create = jest.fn();
+    });
+
+    afterEach(() => {
+        User.findById = originalUserMethods.findById;
+        User.findOne = originalUserMethods.findOne;
+        User.findByIdAndUpdate = originalUserMethods.findByIdAndUpdate;
+        User.find = originalUserMethods.find;
+        User.create = originalUserMethods.create;
+    });
 
     // ================================================================
     // refreshToken

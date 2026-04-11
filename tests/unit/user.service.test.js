@@ -5,6 +5,12 @@ const require = createRequire(import.meta.url);
 const User = require('../../api/src/models/User.js');
 const userService = require('../../api/src/services/user.service.js');
 
+const originalUserMethods = {
+    findById: User.findById,
+    find: User.find,
+    findByIdAndUpdate: User.findByIdAndUpdate,
+};
+
 // ── helpers ─────────────────────────────────────────────────────────
 const makeFakeUser = (overrides = {}) => ({
     _id: 'user123',
@@ -13,7 +19,17 @@ const makeFakeUser = (overrides = {}) => ({
     lastName: 'User',
     phone: '1234567890',
     role: 'user',
-    stats: { points: 100 },
+    stats: {
+        points: 100,
+        badges: [],
+        streak: 0,
+        level: 'Explorer',
+        nextLevel: 'Contributor',
+        nextLevelPoints: 300,
+        pointsToNextLevel: 200,
+        progress: 0,
+        maxLevel: false,
+    },
     profile: { profilePicture: 'pic.jpg' },
     accessibilityNeeds: [],
     lastLoginAt: new Date('2025-01-01'),
@@ -52,6 +68,12 @@ describe('User Service Unit Tests', () => {
     });
 
     beforeEach(() => jest.clearAllMocks());
+
+    afterEach(() => {
+        User.findById = originalUserMethods.findById;
+        User.find = originalUserMethods.find;
+        User.findByIdAndUpdate = originalUserMethods.findByIdAndUpdate;
+    });
 
     // ================================================================
     // getUser
