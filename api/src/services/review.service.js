@@ -4,6 +4,7 @@ const LocationReview = require('../models/LocationReview');
 const mongoose = require('mongoose');
 const { uploadFile } = require('../config/gridfs');
 const AppError = require('../utils/AppError');
+const gamification = require('../utils/gamification');
 const { analyzePhotoBuffer } = require('./photoAnalysis.service');
 const { downloadFile } = require('../config/gridfs');
 
@@ -238,6 +239,13 @@ const toggleHelpful = async (reviewId, userId) => {
     }
 
     await location.save();
+
+    // Award points to the reviewer if receiving a vote
+    if (votedIndex === -1) {
+        await gamification.awardPoints(review.userId, 10);
+        await gamification.awardMilestoneBadges(review.userId);
+    }
+
     return { helpfulVotes: review.helpfulVotes, isVoted: votedIndex === -1 };
 };
 
