@@ -66,6 +66,12 @@ const { validateCommunity } = require('../validator/community.validator');
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post(
+  '/validate',
+  validateCommunity.create,
+  communityController.validatePost
+);
+
+router.post(
   '/',
   upload.array('mediaFiles', 5),
   validateCommunity.create,

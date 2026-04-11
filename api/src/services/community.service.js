@@ -1,10 +1,114 @@
+const axios = require('axios');
 const CommunityPost = require('../models/CommunityPost');
 const AppError = require('../utils/AppError');
 const { uploadFile, downloadFile } = require('../config/gridfs');
 
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_API_URL = process.env.GEMINI_API_URL || 'https://generativelanguage.googleapis.com/v1beta2/models/gemini-1.5-mini:generate';
+
+function extractJsonText(text) {
+  if (!text || typeof text !== 'string') return null;
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    return JSON.parse(match[0]);
+  } catch (error) {
+    return null;
+  }
+}
+
+function buildAnalysisPrompt({ title, description, postType, linkUrl, bodyText, pollQuestion, pollOptions }) {
+  const lines = [
+    'You are an accessibility community moderator. Evaluate whether this proposed post is suitable for a disability and accessibility focused community.',
+    'Suitable posts should share accessibility experiences, accessible public places, disability support, inclusive facilities, or disability community updates.',
+    'Unsuitable posts are unrelated gossip, general promotions, personal chatter, or non-disability information.',
+    'Respond only with valid JSON containing the fields: isSuitable (true or false), reason, category.',
+    'Do not include any extra explanation outside the JSON object.',
+    '',
+    `Title: ${title || 'N/A'}`,
+    `Post Type: ${postType || 'Text'}`,
+    `Description: ${description || 'N/A'}`,
+  ]; 
+
+  if (linkUrl) {
+    lines.push(`Link URL: ${linkUrl}`);
+  }
+
+  if (bodyText) {
+    lines.push(`Body Text: ${bodyText}`);
+  }
+
+  if (pollQuestion) {
+    lines.push(`Poll Question: ${pollQuestion}`);
+  }
+
+  if (Array.isArray(pollOptions) && pollOptions.length > 0) {
+    lines.push(`Poll Options: ${pollOptions.join(', ')}`);
+  }
+
+  return lines.join('\n');
+}
+
+async function callGeminiAnalysis(prompt) {
+  if (!GEMINI_API_KEY) {
+    throw new AppError('Gemini API key is not configured.', 500);
+  }
+
+  const payload = {
+    prompt: {
+      text: prompt
+    },
+    temperature: 0.0,
+    maxOutputTokens: 256
+  };
+
+  const response = await axios.post(`${GEMINI_API_URL}?key=${encodeURIComponent(GEMINI_API_KEY)}`, payload, {
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  });
+
+  return response.data?.candidates?.[0]?.output || response.data?.candidates?.[0]?.content || '';
+}
+
+function fallbackAnalysis(content) {
+  const accessibleKeywords = /accessibil|wheelchair|ramps|braille|deaf|blind|disabil|inclusive|support|accessible|translator|audio description|parking|restroom|public transport|accessible seating/i;
+  const isSuitable = accessibleKeywords.test(content);
+  return {
+    isSuitable,
+    reason: isSuitable
+      ? 'The post appears to focus on accessibility or disability community information.'
+      : 'The post does not appear to focus on disability or accessibility information and may not be suitable for this community.',
+    category: isSuitable ? 'accessibility' : 'unrelated'
+  };
+}
+
+async function analyzeCommunityPost({ title, description, postType, linkUrl, bodyText, pollQuestion, pollOptions }) {
+  const prompt = buildAnalysisPrompt({ title, description, postType, linkUrl, bodyText, pollQuestion, pollOptions });
+
+  let output;
+  try {
+    output = await callGeminiAnalysis(prompt);
+  } catch (error) {
+    output = null;
+  }
+
+  const parsed = extractJsonText(output);
+  if (parsed && typeof parsed.isSuitable !== 'undefined') {
+    return {
+      isSuitable: Boolean(parsed.isSuitable),
+      reason: parsed.reason || (parsed.isSuitable ? 'Post content is acceptable.' : 'Post content appears unsuitable.'),
+      category: parsed.category || (parsed.isSuitable ? 'accessibility' : 'unrelated'),
+      raw: output
+    };
+  }
+
+  return fallbackAnalysis(`${title || ''} ${description || ''} ${bodyText || ''} ${linkUrl || ''} ${pollQuestion || ''} ${Array.isArray(pollOptions) ? pollOptions.join(' ') : ''}`);
+}
+
 // business logic for community posts
 
-async function createPost(userId, { title, description, place, images = [], postType, pollQuestion, pollOptions }, files = []) {
+async function createPost(userId, { title, description, place, images = [], postType, pollQuestion, pollOptions, linkUrl, bodyText }, files = []) {
   // if userId is undefined, allow anonymous post
   const data = {
     title,
@@ -42,6 +146,23 @@ async function createPost(userId, { title, description, place, images = [], post
 
   if (userId) {
     data.author = userId;
+  }
+
+  const analysisResult = await analyzeCommunityPost({
+    title: data.title,
+    description: data.description,
+    postType: data.postType,
+    linkUrl: linkUrl || '',
+    bodyText: bodyText || '',
+    pollQuestion: data.poll?.question || '',
+    pollOptions: data.poll?.options?.map((option) => option.label) || []
+  });
+
+  if (!analysisResult.isSuitable) {
+    throw new AppError(
+      analysisResult.reason || 'Post content is not suitable for the accessibility community.',
+      400
+    );
   }
 
   if (files && files.length > 0) {
@@ -222,6 +343,7 @@ async function replyToComment(userId, id, commentId, content) {
 
 module.exports = {
   createPost,
+  analyzeCommunityPost,
   votePoll,
   getFeed,
   getMyPosts,

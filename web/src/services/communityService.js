@@ -11,6 +11,7 @@ export const addCommunityReply = (postId, commentId, content) =>
   api.post(`/community/${postId}/comments/${commentId}/replies`, { content });
 export const voteCommunityPoll = (postId, optionIndex) =>
   api.post(`/community/${postId}/poll/vote`, { optionIndex });
+export const analyzeCommunityPost = (data) => api.post('/community/validate', data);
 export const createCommunityPost = (data) => api.post("/community", data);
 
 export default {
@@ -22,5 +23,6 @@ export default {
   addCommunityComment,
   addCommunityReply,
   voteCommunityPoll,
+  analyzeCommunityPost,
   createCommunityPost,
 };
