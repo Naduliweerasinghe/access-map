@@ -13,6 +13,7 @@ import Profile from "@pages/Profile"
 import ProtectedLayout from "@components/ProtectedLayout"
 import Community from "./pages/community/Community";
 import CommunityIntro from "./pages/community/CommunityIntro";
+import CommunityProfile from "./pages/community/CommunityProfile";
 
 const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/community/intro" element={<CommunityIntro />} />
           <Route path="/community" element={<Community />} />
+          <Route path="/community/profile" element={<CommunityProfile />} />
         </Route>
       </Route>
 
