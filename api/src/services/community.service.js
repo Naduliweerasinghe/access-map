@@ -117,6 +117,8 @@ async function getFeed() {
   const posts = await CommunityPost.find({ isDeleted: false })
     .sort({ createdAt: -1 })
     .populate('author', 'firstName lastName profile.profilePicture')
+    .populate('comments.user', 'firstName lastName profile.profilePicture')
+    .populate('comments.replies.user', 'firstName lastName profile.profilePicture')
     .lean();
   return posts;
 }
