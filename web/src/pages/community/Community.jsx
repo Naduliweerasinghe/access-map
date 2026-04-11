@@ -176,9 +176,15 @@ export default function Community() {
 
   const renderUser = (person) => {
     if (!person) return "Anonymous";
-    const name = person.firstName || person.name || "Unknown";
-    const lastName = person.lastName ? ` ${person.lastName}` : "";
-    return `${name}${lastName}`;
+    if (typeof person === "string") return person;
+
+    const fullName = person.fullName || `${person.firstName || ""}${person.lastName ? ` ${person.lastName}` : ""}`.trim();
+    if (fullName) return fullName;
+
+    if (person.name) return person.name;
+    if (person.email) return person.email.split("@")[0];
+
+    return "Anonymous";
   };
 
   const parseLinkPost = (description = "") => {
