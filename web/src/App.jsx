@@ -3,6 +3,7 @@ import { useAuth } from "@context/authContext";
 import { Spinner } from "@components/ui/spinner";
 
 import Home from "@pages/Home"
+import Places from "@pages/Places"
 import Login from "@pages/auth/Login"
 import Register from "@pages/auth/Register"
 import ForgotPassword from "@pages/auth/ForgotPassword"
@@ -45,6 +46,8 @@ export default function App() {
 
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/places" element={<Places />} />
+        <Route path="/map" element={<Navigate to="/places" replace />} />
         
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />

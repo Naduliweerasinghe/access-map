@@ -11,14 +11,16 @@ const locationService = require('../services/location.service');
  */
 exports.searchLocations = async (req, res, next) => {
     try {
-        const { q } = req.query;
-        let dbQuery = {};
+        const { q, all, limit } = req.query;
         let query = {};
         if (q) {
             query.locationName = new RegExp(q, 'i');
         }
 
-        const locations = await LocationReview.find(query).limit(20);
+        const locationsQuery = LocationReview.find(query).sort({ createdAt: -1 });
+        const fetchAll = all === 'true' || all === '1';
+        const maxResults = Math.min(parseInt(limit, 10) || 20, 1000);
+        const locations = fetchAll ? await locationsQuery : await locationsQuery.limit(maxResults);
         res.status(200).json({
             success: true,
             count: locations.length,
