@@ -14,6 +14,57 @@ const router = express.Router();
  *   description: User management and information
  */
 
+/**
+ * @swagger
+ * /api/v1/users/leaderboard:
+ *   get:
+ *     summary: Get the user leaderboard
+ *     description: Returns the top contributors sorted by points earned.
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Limit the number of leaderboard entries returned
+ *     responses:
+ *       200:
+ *         description: Leaderboard retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ */
+router.get(
+  '/leaderboard',
+  protect,
+  userController.getLeaderboard
+);
+
+/**
+ * @swagger
+ * /api/v1/users/me:
+ *   get:
+ *     summary: Get current user's profile
+ *     description: Returns the authenticated user's profile with gamification stats.
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Current user retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ */
+router.get(
+  '/me',
+  protect,
+  userController.getMe
+);
 
 /**
  * @swagger

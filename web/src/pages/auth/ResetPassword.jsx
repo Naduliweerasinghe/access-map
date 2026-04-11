@@ -48,9 +48,9 @@ const ResetPassword = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
-        <h1 className="text-2xl font-bold text-foreground mb-6">Reset password</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-1">Reset password</h1>
 
-        <p className="text-sm text-muted-foreground mb-4">
+        <p className="text-sm text-muted-foreground mb-6">
           Choose a new password for your account. This link is valid only once.
         </p>
 

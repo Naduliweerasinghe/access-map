@@ -240,6 +240,49 @@ export default function Community() {
            </div>
         </div>
       </div>
+    <>
+      <main className="min-h-screen bg-background text-foreground">
+        <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <Spinner className="h-12 w-12 text-primary" />
+            </div>
+          ) : sortedPosts.length === 0 ? (
+            <div className="rounded-xl border border-border bg-card p-10 text-center text-muted-foreground">
+              No community posts yet. Be the first to share your accessibility story.
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {sortedPosts.map((post) => (
+                <Card key={post._id} className="bg-card">
+                  <CardHeader className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <CardTitle className="text-lg font-bold text-foreground">{post.title || "Untitled post"}</CardTitle>
+                      <CardDescription className="text-sm sm:text-base">
+                        {renderUser(post.author)} • {formatAgo(post.createdAt)}
+                        {post.place ? ` • ${post.place}` : ""}
+                      </CardDescription>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => submitLike(post._id)}
+                        disabled={Boolean(likeLoading[post._id])}
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"} ${likeLoading[post._id] ? "cursor-not-allowed opacity-70" : ""}`}
+                      >
+                        <Heart className="h-4 w-4" />
+                        {isLiked(post) ? "Unlike" : "Like"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleComments(post._id)}
+                        className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        {post.comments?.length || 0} comments
+                      </button>
+                    </div>
+                  </CardHeader>
 
       <main className="max-w-4xl mx-auto px-6 py-12 space-y-8">
         {loading ? (

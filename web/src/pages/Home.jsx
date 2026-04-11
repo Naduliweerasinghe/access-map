@@ -23,6 +23,7 @@ import {
   ChevronRight,
   HeartIcon,
 } from "lucide-react"
+import AccessMapLogo from "@assets/access-map-logo.png";
 
 const features = [
   {
@@ -352,12 +353,7 @@ export default function Home() {
           <div className="flex flex-col gap-10 md:flex-row md:justify-between md:gap-6">
             {/* Brand */}
             <div className="max-w-xs">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                  <Accessibility className="h-4 w-4 text-primary-foreground" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground">AccessMap</h3>
-              </div>
+              <img src={AccessMapLogo} alt="Access Map Logo" className="flex w-26 h-26" />
               <p className="mt-3 text-sm leading-relaxed">
                 A community-driven platform for accessible places and inclusive
                 navigation.

@@ -82,7 +82,7 @@ SMTP_PASS=your_smtp_password_here
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 
 OAUTH_GOOGLE_CLIENT_ID=your_google_oauth_client_id_here
-
+CLIENT_URL=http://localhost:5173
 API_URL=http://localhost:5001/api
 ```
 
