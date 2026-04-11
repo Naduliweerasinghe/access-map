@@ -17,11 +17,14 @@ import {
   LogIn,
   UserPlus,
   Bell,
+  ShieldCheck,
 } from "lucide-react"
 import AccessMapLogo from "@assets/access-map-logo.png";
 
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
+  { label: "Leaderboard", to: "/leaderboard", icon: Award },
+  { label: "Community", to: "/community", icon: Users },
   { label: "Reviews", to: "/review", icon: Star },
   { label: "Leaderboard", to: "/leaderboard", icon: Award },
   { label: "Community", to: "/community/intro", icon: Users },
@@ -173,6 +176,13 @@ export default function Navbar() {
                         <User className="h-4 w-4 text-muted-foreground" />
                         My Profile
                       </Link>
+                      <Link
+                        to="/expert-dashboard"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                        Expert Dashboard
+                      </Link>
                       <button
                         onClick={handleLogout}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
@@ -182,16 +192,6 @@ export default function Navbar() {
                       </button>
 
                     </div>
-
-                    {/*<div className="border-t border-border p-1">
-                      <button
-                        onClick={handleLogout}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        Sign out
-                      </button>
-                    </div>*/}
                   </div>
                 )}
               </div>

@@ -37,6 +37,9 @@ const getAllUsers = async (page = 1, limit = 10) => {
   return users.map(withGamification);
 };
 
+/**
+ * Returns top users ranked by their expert points.
+ */
 const getLeaderboard = async (limit = 10) => {
   const users = await User.find()
     .select('firstName lastName profile stats')
@@ -44,15 +47,18 @@ const getLeaderboard = async (limit = 10) => {
     .limit(limit)
     .lean();
 
-  return users.map((user, index) => ({
-    rank: index + 1,
-    id: user._id,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
-    avatar: user.profile?.avatar || null,
-    stats: withGamification(user).stats,
-  }));
+  return users.map((user, index) => {
+    const enriched = withGamification(user);
+    return {
+      rank: index + 1,
+      id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      avatar: user.profile?.avatar || null,
+      stats: enriched.stats,
+    };
+  });
 };
 
 // Upload user avatar

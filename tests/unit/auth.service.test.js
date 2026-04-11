@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 
 const User = require('../../api/src/models/User.js');
+const mongoose = require('mongoose');
 const tokenConfig = require('../../api/src/config/token.js');
 const emailUtil = require('../../api/src/utils/email.js');
 const axios = require('../../api/node_modules/axios');
@@ -12,7 +13,7 @@ const authService = require('../../api/src/services/auth.service.js');
 
 // ── helpers ─────────────────────────────────────────────────────────
 const makeFakeUser = (overrides = {}) => ({
-    _id: 'user123',
+    _id: '507f1f77bcf86cd799439011',
     email: 'test@example.com',
     password: 'hashedpassword',
     firstName: 'Test',
@@ -51,7 +52,10 @@ describe('Auth Service Unit Tests', () => {
         console.log.mockRestore();
     });
 
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        User.findByIdAndUpdate = jest.fn().mockResolvedValue(true);
+    });
 
     // ================================================================
     // refreshToken
@@ -79,7 +83,7 @@ describe('Auth Service Unit Tests', () => {
 
             expect(result).toHaveProperty('accessToken');
             expect(result).toHaveProperty('refreshToken');
-            expect(User.findById).toHaveBeenCalledWith('user123');
+            expect(User.findById).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
         });
 
         it('throws 401 when user is not found for a valid token', async () => {
@@ -251,7 +255,7 @@ describe('Auth Service Unit Tests', () => {
 
             expect(result).toHaveProperty('accessToken');
             expect(result).toHaveProperty('refreshToken');
-            expect(result.user.id).toBe('user123');
+            expect(result.user.id).toBe('507f1f77bcf86cd799439011');
             expect(result.user.email).toBe('test@example.com');
             expect(fakeUser.save).toHaveBeenCalled();
         });
@@ -264,7 +268,7 @@ describe('Auth Service Unit Tests', () => {
             const result = await authService.login('test@example.com', 'pw');
 
             expect(result.data.require2fa).toBe(true);
-            expect(result.data.userId).toBe('user123');
+            expect(result.data.userId).toBe('507f1f77bcf86cd799439011');
         });
 
         it('returns 2FA setup data when 2FA enabled but no secret', async () => {
@@ -479,7 +483,7 @@ describe('Auth Service Unit Tests', () => {
             const selectChain = { select: jest.fn().mockResolvedValue(fakeUser) };
             User.findById = jest.fn().mockReturnValue(selectChain);
 
-            await expect(authService.changePassword('user123', 'wrong', 'newpw'))
+            await expect(authService.changePassword('507f1f77bcf86cd799439011', 'wrong', 'newpw'))
                 .rejects.toMatchObject({ statusCode: 401, message: 'Current password is incorrect' });
         });
 
@@ -488,7 +492,7 @@ describe('Auth Service Unit Tests', () => {
             const selectChain = { select: jest.fn().mockResolvedValue(fakeUser) };
             User.findById = jest.fn().mockReturnValue(selectChain);
 
-            await expect(authService.changePassword('user123', 'SamePass!', 'SamePass!'))
+            await expect(authService.changePassword('507f1f77bcf86cd799439011', 'SamePass!', 'SamePass!'))
                 .rejects.toMatchObject({ statusCode: 400, message: 'New password cannot be the same as the old one' });
         });
 
@@ -497,7 +501,7 @@ describe('Auth Service Unit Tests', () => {
             const selectChain = { select: jest.fn().mockResolvedValue(fakeUser) };
             User.findById = jest.fn().mockReturnValue(selectChain);
 
-            const result = await authService.changePassword('user123', 'OldPass!', 'NewPass!');
+            const result = await authService.changePassword('507f1f77bcf86cd799439011', 'OldPass!', 'NewPass!');
 
             expect(result).toEqual({ success: true });
             expect(fakeUser.password).toBe('NewPass!');
@@ -521,14 +525,14 @@ describe('Auth Service Unit Tests', () => {
             User.findById = jest.fn().mockResolvedValue(fakeUser);
             User.findByIdAndUpdate = jest.fn().mockResolvedValue(fakeUser);
 
-            const result = await authService.enableTwoFA('user123');
+            const result = await authService.enableTwoFA('507f1f77bcf86cd799439011');
 
             expect(result).toHaveProperty('qr_code');
             expect(result).toHaveProperty('secret');
             expect(result.secret).toHaveLength(24);
             expect(result.qr_code).toContain('data:image/png;base64');
             expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-                'user123',
+                '507f1f77bcf86cd799439011',
                 expect.objectContaining({ is2faVerified: false }),
             );
         });
@@ -551,7 +555,7 @@ describe('Auth Service Unit Tests', () => {
         it('throws 400 when user has no 2FA secret', async () => {
             User.findById = jest.fn().mockResolvedValue(makeFakeUser({ secrets2FA: null }));
 
-            await expect(authService.verifyTwoFA('user123', '123456'))
+            await expect(authService.verifyTwoFA('507f1f77bcf86cd799439011', '123456'))
                 .rejects.toMatchObject({ statusCode: 400, message: '2FA not set up for this user' });
         });
 
@@ -567,7 +571,7 @@ describe('Auth Service Unit Tests', () => {
             const fakeUser = makeFakeUser({ secrets2FA: secret });
             User.findById = jest.fn().mockResolvedValue(fakeUser);
 
-            await expect(authService.verifyTwoFA('user123', '000000'))
+            await expect(authService.verifyTwoFA('507f1f77bcf86cd799439011', '000000'))
                 .rejects.toMatchObject({ statusCode: 401, message: 'Invalid or expired 2FA token' });
         });
 
@@ -584,12 +588,12 @@ describe('Auth Service Unit Tests', () => {
             });
             const validToken = totp.generate();
 
-            const result = await authService.verifyTwoFA('user123', validToken, true);
+            const result = await authService.verifyTwoFA('507f1f77bcf86cd799439011', validToken, true);
 
             expect(result.status).toBe('success');
             expect(result.message).toContain('enabled');
             expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-                'user123', { isEnable2FA: true, is2faVerified: true },
+                '507f1f77bcf86cd799439011', { isEnable2FA: true, is2faVerified: true },
             );
         });
 
@@ -605,14 +609,14 @@ describe('Auth Service Unit Tests', () => {
             });
             const validToken = totp.generate();
 
-            const result = await authService.verifyTwoFA('user123', validToken, false);
+            const result = await authService.verifyTwoFA('507f1f77bcf86cd799439011', validToken, false);
 
             expect(result.status).toBe('success');
             expect(result.data).toHaveProperty('token');
             expect(result.data).toHaveProperty('refreshToken');
-            expect(result.data.user.id).toBe('user123');
+            expect(result.data.user.id).toBe('507f1f77bcf86cd799439011');
             expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-                'user123', { is2faVerified: true },
+                '507f1f77bcf86cd799439011', { is2faVerified: true },
             );
         });
     });
