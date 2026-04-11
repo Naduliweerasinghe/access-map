@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { MessageCircle, Heart, Send, ChevronDown, Plus, MessageSquare } from "lucide-react";
+import { MessageCircle, Heart, Send, ChevronDown, Plus, MessageSquare, Link2, User } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -27,6 +28,7 @@ const formatAgo = (date) => {
 };
 
 export default function Community() {
+  const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -158,6 +160,57 @@ export default function Community() {
     return `${name}${lastName}`;
   };
 
+  const parseLinkPost = (description = "") => {
+    if (typeof description !== "string") {
+      return { url: "", bodyText: "" };
+    }
+
+    const linkHeader = description.match(/^Link:\s*(\S+)(?:\r?\n+([\s\S]*))?/i);
+    if (linkHeader) {
+      return { url: linkHeader[1].trim(), bodyText: (linkHeader[2] || "").trim() };
+    }
+
+    const urlMatch = description.match(/(https?:\/\/[^\s]+)/i);
+    if (urlMatch) {
+      return {
+        url: urlMatch[1].trim(),
+        bodyText: description.replace(urlMatch[1], "").trim()
+      };
+    }
+
+    return { url: "", bodyText: description.trim() };
+  };
+
+  const renderLinkSection = (description) => {
+    const { url, bodyText } = parseLinkPost(description);
+
+    return (
+      <div className="space-y-4 rounded-3xl border border-border bg-background p-4">
+        <div className="flex items-start gap-2">
+          <Link2 className="mt-1 h-4 w-4 text-primary" />
+          <div>
+            <p className="text-sm font-semibold text-foreground">Link</p>
+            {url ? (
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="mt-1 block text-sm font-medium text-primary underline-offset-2 hover:underline break-words"
+              >
+                {url}
+              </a>
+            ) : (
+              <p className="text-sm text-muted-foreground">Link not available</p>
+            )}
+          </div>
+        </div>
+        {bodyText ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">{bodyText}</p>
+        ) : null}
+      </div>
+    );
+  };
+
   const isLiked = (post) => {
     if (!user) return false;
     if (!post.likes) return false;
@@ -214,7 +267,9 @@ export default function Community() {
                   </CardHeader>
 
                   <CardContent className="space-y-4">
-                    {post.postType === "Poll" && post.poll?.question ? (
+                    {post.postType === "Link" ? (
+                      renderLinkSection(post.description)
+                    ) : post.postType === "Poll" && post.poll?.question ? (
                       <div className="space-y-4 rounded-3xl border border-border bg-background p-4">
                         <div>
                           <p className="text-sm font-semibold text-foreground">{post.poll.question}</p>
@@ -370,14 +425,24 @@ export default function Community() {
           )}
         </section>
 
-        <button
-          type="button"
-          className="fixed bottom-6 right-6 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/20 transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50"
-          onClick={() => setIsCreateOpen(true)}
-          aria-label="Create new post"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
+        <div className="fixed right-6 bottom-6 z-50 flex flex-col gap-3">
+          <button
+            type="button"
+            className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-2xl shadow-secondary/20 transition hover:bg-secondary/90 focus:outline-none focus:ring-2 focus:ring-secondary/50"
+            onClick={() => navigate('/community/profile')}
+            aria-label="Open community profile"
+          >
+            <User className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/20 transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50"
+            onClick={() => setIsCreateOpen(true)}
+            aria-label="Create new post"
+          >
+            <Plus className="h-6 w-6" />
+          </button>
+        </div>
 
         <CreatePost
           open={isCreateOpen}
