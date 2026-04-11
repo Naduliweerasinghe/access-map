@@ -4,7 +4,7 @@ const AppError = require('../utils/AppError');
 const { uploadFile, downloadFile } = require('../config/gridfs');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_API_URL = process.env.GEMINI_API_URL || 'https://generativelanguage.googleapis.com/v1beta2/models/gemini-1.5-mini:generate';
+const GEMINI_API_URL = process.env.GEMINI_API_URL;
 
 function extractJsonText(text) {
   if (!text || typeof text !== 'string') return null;
