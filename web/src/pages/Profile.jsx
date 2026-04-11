@@ -30,6 +30,13 @@ const Profile = () => {
   const [success, setSuccess] = useState("");
   const [profile, setProfile] = useState(null);
 
+  const points = profile?.stats?.points ?? 0;
+  const level = profile?.stats?.level ?? "Novice";
+  const progress = profile?.stats?.progress ?? 0;
+  const nextLevel = profile?.stats?.nextLevel ?? "Contributor";
+  const nextLevelPoints = profile?.stats?.nextLevelPoints ?? 100;
+  const badges = profile?.stats?.badges || [];
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -282,6 +289,56 @@ const Profile = () => {
             Update your account details, accessibility needs, profile photo, password, and two-factor authentication settings.
           </p>
         </div>
+
+        <Card className="space-y-4 p-6">
+          <CardHeader>
+            <CardTitle>Gamification stats</CardTitle>
+            <CardDescription>Track your points, level, and achievements for accessibility contributions.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-3xl border border-border bg-background p-4 text-center">
+                <p className="text-sm text-muted-foreground">Points</p>
+                <p className="mt-2 text-3xl font-semibold text-foreground">{points}</p>
+              </div>
+              <div className="rounded-3xl border border-border bg-background p-4 text-center">
+                <p className="text-sm text-muted-foreground">Level</p>
+                <p className="mt-2 text-3xl font-semibold text-foreground">{level}</p>
+              </div>
+              <div className="rounded-3xl border border-border bg-background p-4 text-center">
+                <p className="text-sm text-muted-foreground">Next milestone</p>
+                <p className="mt-2 text-base font-semibold text-foreground">{nextLevel} ({nextLevelPoints} pts)</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm font-medium text-foreground">
+                <span>Progress to next level</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-foreground">Badges earned</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {badges.length > 0 ? (
+                  badges.map((badge) => (
+                    <span key={badge} className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                      {badge}
+                    </span>
+                  ))
+                ) : (
+                  <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs text-muted-foreground">
+                    No badges yet. Keep contributing!
+                  </span>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {(error || success || passwordMessage) && (
           <div className={`rounded-xl border px-4 py-3 text-sm shadow-sm ${error ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-emerald-300 bg-emerald-100 text-emerald-900"}`}>

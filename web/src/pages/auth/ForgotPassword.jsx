@@ -36,9 +36,9 @@ const ForgotPassword = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-lg">
-        <h1 className="text-2xl font-bold text-foreground mb-6">Forgot password</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-1">Forgot password</h1>
 
-        <p className="text-sm text-muted-foreground mb-4">
+        <p className="text-sm text-muted-foreground mb-6">
           Enter the email address for your account and we&apos;ll send you a link to reset your password.
         </p>
 

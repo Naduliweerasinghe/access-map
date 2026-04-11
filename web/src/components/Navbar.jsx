@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/authContext"
 import {
   Accessibility,
+  Award,
   MapPin,
   Star,
   Users,
@@ -17,10 +18,12 @@ import {
   UserPlus,
   Bell,
 } from "lucide-react"
+import AccessMapLogo from "@assets/access-map-logo.png";
 
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
   { label: "Reviews", to: "/review", icon: Star },
+  { label: "Leaderboard", to: "/leaderboard", icon: Award },
   { label: "Community", to: "/community/intro", icon: Users },
 ]
 
@@ -84,12 +87,7 @@ export default function Navbar() {
           to="/"
           className="flex items-center gap-2 shrink-0 group"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary transition-opacity group-hover:opacity-90">
-            <Accessibility className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-foreground">
-            AccessMap
-          </span>
+          <img src={AccessMapLogo} alt="Access Map Logo" className="w-14 h-14 mx-auto" />
         </Link>
 
         {/* Desktop nav links */}
@@ -160,6 +158,11 @@ export default function Navbar() {
                       <p className="text-xs text-muted-foreground truncate">
                         {user?.email}
                       </p>
+                      {user?.stats?.points !== undefined ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {user.stats.points} points • {user.stats.level || 'Novice'}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="p-1">

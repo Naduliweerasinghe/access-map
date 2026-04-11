@@ -9,8 +9,10 @@ import Register from "@pages/auth/Register"
 import ForgotPassword from "@pages/auth/ForgotPassword"
 import GithubCallback from "@pages/auth/GithubCallback"
 import ResetPassword from "@pages/auth/ResetPassword"
+import VerifyEmail from "@pages/auth/VerifyEmail"
 import TwoFactorAuth from "@pages/auth/TwoFactorAuth"
 import Profile from "@pages/Profile"
+import Leaderboard from "@pages/Leaderboard"
 import ProtectedLayout from "@components/ProtectedLayout"
 import Community from "./pages/community/Community";
 import CommunityIntro from "./pages/community/CommunityIntro";
@@ -51,6 +53,7 @@ export default function App() {
         
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/community/intro" element={<CommunityIntro />} />
           <Route path="/community" element={<Community />} />
           <Route path="/community/profile" element={<CommunityProfile />} />
@@ -66,6 +69,7 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
       
     </Routes>

@@ -7,6 +7,7 @@ const {
   passwordResetToken,
 } = require("../config/token");
 const AppError = require("../utils/AppError");
+const { withGamification, awardBadge } = require('../utils/gamification');
 const emailUtil = require("../utils/email");
 const { verifyEmailTemplate } = require("../utils/templates/emailTemplates");
 const crypto = require("crypto");
@@ -34,7 +35,7 @@ const refreshToken = async (refreshToken) => {
     const newRefreshToken = generateRefreshToken(user);
 
     return {
-      user: {
+      user: withGamification({
         id: user._id,
         email: user.email,
         firstName: user.firstName,
@@ -44,7 +45,8 @@ const refreshToken = async (refreshToken) => {
         profile: {
           avatar: user.profile?.avatar || null,
         },
-      },
+        stats: user.stats || {},
+      }),
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
     };
@@ -116,8 +118,9 @@ const register = async (userData) => {
   await user.save({ validateBeforeSave: false });
 
   // build verification URL
-  const baseUrl = process.env.API_URL;
-  const verificationURL = `${baseUrl}/auth/verify-email?token=${verificationToken}`;
+  const baseUrl = process.env.CLIENT_URL || process.env.API_URL;
+  const verificationPath = process.env.CLIENT_URL ? "/verify-email" : "/auth/verify-email";
+  const verificationURL = `${baseUrl}${verificationPath}?token=${verificationToken}`;
 
   // send email notification
   try {
@@ -134,10 +137,12 @@ const register = async (userData) => {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
+  await awardBadge(user._id, 'Welcome Explorer');
+
   console.log(`New user registered: ${user.email} (ID: ${user._id})`);
 
   return {
-    user: {
+    user: withGamification({
       id: user._id,
       email: user.email,
       firstName: user.firstName,
@@ -147,7 +152,8 @@ const register = async (userData) => {
       profile: {
         avatar: user.profile?.avatar || null,
       },
-    },
+      stats: user.stats || {},
+    }),
     accessToken,
     refreshToken,
   };
@@ -237,7 +243,7 @@ const login = async (email, password) => {
   console.log(`User logged in: ${user.email} (ID: ${user._id})`);
 
   return {
-    user: {
+    user: withGamification({
       id: user._id,
       email: user.email,
       firstName: user.firstName,
@@ -246,7 +252,8 @@ const login = async (email, password) => {
       profile: {
         avatar: user.profile?.avatar || null,
       },
-    },
+      stats: user.stats || {},
+    }),
     accessToken,
     refreshToken,
   };
@@ -296,8 +303,12 @@ const googleLogin = async (idToken) => {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
+  if (!user.stats?.badges?.includes('Welcome Explorer')) {
+    await awardBadge(user._id, 'Welcome Explorer');
+  }
+
   return {
-    user: {
+    user: withGamification({
       id: user._id,
       email: user.email,
       firstName: user.firstName,
@@ -306,7 +317,8 @@ const googleLogin = async (idToken) => {
       profile: {
         avatar: user.profile?.avatar || null,
       },
-    },
+      stats: user.stats || {},
+    }),
     accessToken,
     refreshToken,
   };

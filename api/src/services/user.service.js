@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const AppError = require('../utils/AppError');
+const { withGamification } = require('../utils/gamification');
 const {
   uploadFile,
   downloadFile,
@@ -19,12 +20,11 @@ const getUser = async (id) => {
     throw new AppError('User not found', 404);
   }
 
-  return user;
+  return withGamification(user);
 };
 
 // Return list of all users. Only accessible by an admin
 const getAllUsers = async (page = 1, limit = 10) => {
-  // calculate skip value for pagination
   const skip = (page - 1) * limit;
 
   const users = await User.find()
@@ -34,7 +34,25 @@ const getAllUsers = async (page = 1, limit = 10) => {
     .limit(limit)
     .lean();
 
-  return users;
+  return users.map(withGamification);
+};
+
+const getLeaderboard = async (limit = 10) => {
+  const users = await User.find()
+    .select('firstName lastName profile stats')
+    .sort({ 'stats.points': -1, createdAt: 1 })
+    .limit(limit)
+    .lean();
+
+  return users.map((user, index) => ({
+    rank: index + 1,
+    id: user._id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+    avatar: user.profile?.avatar || null,
+    stats: withGamification(user).stats,
+  }));
 };
 
 // Upload user avatar
@@ -163,4 +181,5 @@ module.exports = {
   deleteAvatar,
   getAvatar,
   updateProfile,
+  getLeaderboard,
 };

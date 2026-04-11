@@ -47,6 +47,31 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
+const getLeaderboard = async (req, res, next) => {
+  try {
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const leaderboard = await userService.getLeaderboard(limit);
+    res.status(200).json({
+      success: true,
+      data: leaderboard,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getMe = async (req, res, next) => {
+  try {
+    const user = await userService.getUser(req.user._id);
+    res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Upload avatar controller
 const uploadAvatar = async (req, res, next) => {   
     if (!req.file) {
@@ -94,6 +119,8 @@ const  getAvatar = async (req, res, next) => {
 module.exports = {
   getUser,
   getAllUsers,
+  getLeaderboard,
+  getMe,
   updateProfile,
   uploadAvatar,
   deleteAvatar,
