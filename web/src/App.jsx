@@ -17,8 +17,6 @@ import ProtectedLayout from "@components/ProtectedLayout"
 import Community from "./pages/community/Community";
 import CommunityIntro from "./pages/community/CommunityIntro";
 import CommunityProfile from "./pages/community/CommunityProfile";
-import Reviews from "@pages/Reviews";
-import ExpertDashboard from "@pages/ExpertDashboard";
 
 const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
@@ -51,8 +49,6 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/places" element={<Places />} />
-        <Route path="/reviews" element={<Navigate to="/community" replace />} />
-        <Route path="/review" element={<Navigate to="/community" replace />} />
         <Route path="/map" element={<Navigate to="/places" replace />} />
         
         <Route element={<ProtectedRoute />}>
@@ -61,7 +57,6 @@ export default function App() {
           <Route path="/community/intro" element={<CommunityIntro />} />
           <Route path="/community" element={<Community />} />
           <Route path="/community/profile" element={<CommunityProfile />} />
-          <Route path="/expert-dashboard" element={<ExpertDashboard />} />
         </Route>
       </Route>
 

@@ -4,15 +4,6 @@ const LocationReview = require('../models/LocationReview');
 const mongoose = require('mongoose');
 const { uploadFile, downloadFile } = require('../config/gridfs');
 const AppError = require('../utils/AppError');
-const { analyzePhotoBuffer } = require('./photoAnalysis.service');
-
-const streamToBuffer = (stream) =>
-    new Promise((resolve, reject) => {
-        const chunks = [];
-        stream.on('data', (chunk) => chunks.push(chunk));
-        stream.on('error', reject);
-        stream.on('end', () => resolve(Buffer.concat(chunks)));
-    });
 
 /**
  * Upload a photo for a specific location.
@@ -40,67 +31,15 @@ const uploadLocationPhoto = async (userId, locationId, file) => {
     });
 
     const photoUrl = `/api/v1/locations/photos/${result.fileId}`;
-    const analysis = await analyzePhotoBuffer(file.buffer, {
-        filename,
-        mimeType: file.mimetype
-    });
-
     location.photos.push({
         url: photoUrl,
         uploadedBy: userId,
         uploadedAt: new Date(),
-        aiTags: analysis.tags,
-        analysis: {
-            summary: analysis.summary,
-            confidence: analysis.confidence,
-            analyzedAt: analysis.analyzedAt
-        }
+        aiTags: []
     });
 
     await location.save();
     return location;
-};
-
-/**
- * Re-run AI photo analysis for an existing location photo.
- * @param {string} locationId
- * @param {string} fileId
- */
-const analyzeLocationPhoto = async (locationId, fileId) => {
-    if (!mongoose.Types.ObjectId.isValid(locationId)) {
-        throw new AppError('Invalid Location ID', 400);
-    }
-
-    const location = await LocationReview.findById(locationId);
-    if (!location) {
-        throw new AppError('Location not found', 404);
-    }
-
-    const fileObj = await getPhoto(fileId);
-    const buffer = await streamToBuffer(fileObj.stream);
-    const analysis = await analyzePhotoBuffer(buffer, {
-        filename: fileObj.filename,
-        mimeType: fileObj.mimeType
-    });
-
-    const targetUrl = `/api/v1/locations/photos/${fileId}`;
-    const photo = location.photos.find((item) => item.url === targetUrl);
-    if (!photo) {
-        throw new AppError('Photo is not linked to this location', 404);
-    }
-
-    photo.aiTags = analysis.tags;
-    photo.analysis = {
-        summary: analysis.summary,
-        confidence: analysis.confidence,
-        analyzedAt: analysis.analyzedAt
-    };
-
-    await location.save();
-    return {
-        location,
-        analysis
-    };
 };
 
 /**
@@ -146,24 +85,6 @@ const quickAddLocation = async (userId, data) => {
         throw new AppError('Location already exists in our system', 400);
     }
 
-    const incomingQuickAccessibility = data.quickAccessibility || {};
-    const sanitizedAdditionalFeatures = Array.isArray(incomingQuickAccessibility.additionalFeatures)
-        ? [...new Set(
-            incomingQuickAccessibility.additionalFeatures
-                .map((item) => String(item || '').trim())
-                .filter(Boolean)
-        )]
-        : [];
-
-    const quickAccessibility = {
-        hasRamp: Boolean(incomingQuickAccessibility.hasRamp),
-        hasElevator: Boolean(incomingQuickAccessibility.hasElevator),
-        hasAccessibleRestroom: Boolean(incomingQuickAccessibility.hasAccessibleRestroom),
-        hasAccessibleParking: Boolean(incomingQuickAccessibility.hasAccessibleParking),
-        hasWideEntrance: Boolean(incomingQuickAccessibility.hasWideEntrance),
-        additionalFeatures: sanitizedAdditionalFeatures,
-    };
-
     return await LocationReview.create({
         locationName,
         category,
@@ -173,13 +94,12 @@ const quickAddLocation = async (userId, data) => {
             coordinates: [coordinates.lng, coordinates.lat]
         },
         addedBy: userId,
-        quickAccessibility
+        quickAccessibility: {}
     });
 };
 
 module.exports = {
     uploadLocationPhoto,
     getPhoto,
-    quickAddLocation,
-    analyzeLocationPhoto
+    quickAddLocation
 };

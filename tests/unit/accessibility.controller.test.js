@@ -11,7 +11,7 @@ const openStreetMapService = require('../../api/src/services/openStreetMap.servi
 
 // ── helpers ────────────────────────────────────────────────────────
 const makeProfile = (overrides = {}) => ({
-    _id: '507f1f77bcf86cd799439012',
+    _id: 'prof_abc',
     locationName: 'Test Location',
     addedBy: { toString: () => 'creator_user' },
     isClaimed: false,
@@ -47,12 +47,7 @@ describe('Accessibility Service Unit Tests', () => {
         console.log.mockRestore();
     });
 
-    beforeEach(() => {
-        jest.clearAllMocks();
-        User.findByIdAndUpdate = jest.fn().mockResolvedValue(true);
-        User.findById = jest.fn().mockResolvedValue({ stats: { points: 0 } });
-        User.updateMany = jest.fn().mockResolvedValue({ nModified: 1 });
-    });
+    beforeEach(() => jest.clearAllMocks());
 
     // ──────────────────────────────────────────────────────────────
     describe('searchOSMLocations', () => {
@@ -92,7 +87,7 @@ describe('Accessibility Service Unit Tests', () => {
             AccessibilityProfile.findOne = jest.fn().mockResolvedValue({ _id: 'ex1', locationName: 'Existing', category: 'cafe' });
 
             await expect(
-                accessibilityService.createAccessibilityProfile({ osmId: 'osm1', locationName: 'X', coordinates: { latitude: 6, longitude: 79 } }, '507f1f77bcf86cd799439011')
+                accessibilityService.createAccessibilityProfile({ osmId: 'osm1', locationName: 'X', coordinates: { latitude: 6, longitude: 79 } }, 'user1')
             ).rejects.toMatchObject({ statusCode: 409 });
         });
 
@@ -105,12 +100,12 @@ describe('Accessibility Service Unit Tests', () => {
 
             const profile = await accessibilityService.createAccessibilityProfile(
                 { locationName: 'New Place', coordinates: { latitude: 6.9, longitude: 79.9 }, category: 'cafe' },
-                '507f1f77bcf86cd799439011'
+                'user1'
             );
 
             expect(openStreetMapService.reverseGeocode).toHaveBeenCalledWith(6.9, 79.9);
             expect(AccessibilityProfile.create).toHaveBeenCalled();
-            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('507f1f77bcf86cd799439011', expect.objectContaining({ $inc: { 'stats.points': 100 } }), { new: true });
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user1', { $inc: { 'stats.points': 100 } });
             expect(profile).toBeTruthy();
         });
     });
@@ -130,7 +125,7 @@ describe('Accessibility Service Unit Tests', () => {
             const mockProfile = makeProfile();
             AccessibilityProfile.findById = jest.fn().mockReturnValue(makeChain(mockProfile));
 
-            const result = await accessibilityService.getAccessibilityProfile('507f1f77bcf86cd799439012');
+            const result = await accessibilityService.getAccessibilityProfile('prof_abc');
             expect(result).toEqual(mockProfile);
         });
     });
@@ -148,25 +143,25 @@ describe('Accessibility Service Unit Tests', () => {
             AccessibilityProfile.findById = jest.fn().mockResolvedValue(profile);
 
             await expect(
-                accessibilityService.updateAccessibilityInfo('507f1f77bcf86cd799439012', {}, { _id: 'hacker', role: 'user' })
+                accessibilityService.updateAccessibilityInfo('prof_abc', {}, { _id: 'hacker', role: 'user' })
             ).rejects.toMatchObject({ statusCode: 403, message: 'You do not have permission to edit this profile' });
         });
 
         it('updates fields, recalculates score and awards 50 pts to editor', async () => {
-            const profile = makeProfile({ addedBy: { toString: () => '507f1f77bcf86cd799439015' } });
+            const profile = makeProfile({ addedBy: { toString: () => 'owner' } });
             AccessibilityProfile.findById = jest.fn().mockResolvedValue(profile);
             User.findByIdAndUpdate = jest.fn().mockResolvedValue(true);
 
             const result = await accessibilityService.updateAccessibilityInfo(
-                '507f1f77bcf86cd799439012',
+                'prof_abc',
                 { elevators: [{ location: 'Main' }] },
-                { _id: '507f1f77bcf86cd799439015', role: 'user' }
+                { _id: 'owner', role: 'user' }
             );
 
             expect(profile.elevators).toEqual([{ location: 'Main' }]);
             expect(profile.calculateAccessibilityScore).toHaveBeenCalled();
             expect(profile.save).toHaveBeenCalled();
-            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('507f1f77bcf86cd799439015', expect.objectContaining({ $inc: { 'stats.points': 50 } }), { new: true });
+            expect(User.findByIdAndUpdate).toHaveBeenCalledWith('owner', { $inc: { 'stats.points': 50 } });
             expect(result).toEqual(profile);
         });
     });
@@ -212,7 +207,7 @@ describe('Accessibility Service Unit Tests', () => {
 
         it('awards 20 pts and sets isNowCommunityVerified:true when 5th vote arrives', async () => {
             const profile = makeProfile({
-                verification: { level: 'unverified', communityVerificationCount: 4, verifiedBy: [{ userId: '507f1f77bcf86cd799439011' }, { userId: '507f1f77bcf86cd799439012' }, { userId: '507f1f77bcf86cd799439013' }, { userId: '507f1f77bcf86cd799439014' }] },
+                verification: { level: 'unverified', communityVerificationCount: 4, verifiedBy: [{ userId: 'v1' }, { userId: 'v2' }, { userId: 'v3' }, { userId: 'v4' }] },
             });
             profile.addCommunityVerification = jest.fn().mockImplementation(() => {
                 profile.verification.communityVerificationCount = 5;
@@ -221,16 +216,20 @@ describe('Accessibility Service Unit Tests', () => {
             });
             AccessibilityProfile.findById = jest.fn().mockResolvedValue(profile);
 
+            const originalUpdateMany = User.updateMany;
+            User.updateMany = jest.fn().mockResolvedValue({ nModified: 5 });
+
             const result = await accessibilityService.verifyProfile('prof_abc', 'fifth_verifier');
 
-            expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-                '507f1f77bcf86cd799439011',
-                expect.objectContaining({ $inc: { 'stats.points': 20 } }),
-                { new: true }
+            expect(User.updateMany).toHaveBeenCalledWith(
+                { _id: { $in: ['v1', 'v2', 'v3', 'v4'] } },
+                { $inc: { 'stats.points': 20 } }
             );
             expect(result.isNowCommunityVerified).toBe(true);
             expect(result.verificationLevel).toBe('community_verified');
             expect(result.message).toContain('20 points');
+
+            User.updateMany = originalUpdateMany;
         });
     });
 
