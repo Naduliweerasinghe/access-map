@@ -38,16 +38,35 @@ describe('Location Controller Unit Tests', () => {
 
             // Mock the chainable Mongoose find query
             const limitMock = jest.fn().mockResolvedValue(mockData);
+            const sortMock = jest.fn().mockReturnValue({ limit: limitMock });
 
-            LocationReview.find = jest.fn().mockReturnValue({ limit: limitMock });
+            LocationReview.find = jest.fn().mockReturnValue({ sort: sortMock });
 
             await locationController.searchLocations(req, res, next);
 
             expect(LocationReview.find).toHaveBeenCalledWith({ locationName: /Cafe/i });
+            expect(sortMock).toHaveBeenCalledWith({ createdAt: -1 });
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith({
                 success: true,
                 count: 1,
+                data: mockData
+            });
+        });
+
+        it('should return all results when all=true', async () => {
+            req.query = { all: 'true' };
+            const mockData = [{ locationName: 'A' }, { locationName: 'B' }];
+
+            const sortMock = jest.fn().mockResolvedValue(mockData);
+            LocationReview.find = jest.fn().mockReturnValue({ sort: sortMock });
+
+            await locationController.searchLocations(req, res, next);
+
+            expect(res.status).toHaveBeenCalledWith(200);
+            expect(res.json).toHaveBeenCalledWith({
+                success: true,
+                count: 2,
                 data: mockData
             });
         });
