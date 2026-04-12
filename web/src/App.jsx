@@ -96,8 +96,6 @@ export default function App() {
             <Route path="/admin/claims" element={<AdminClaims />} />
           </Route>
         </Route>
-        <Route path="/reviews" element={<Navigate to="/community" replace />} />
-        <Route path="/review" element={<Navigate to="/community" replace />} />
         <Route path="/map" element={<Navigate to="/places" replace />} />
         
         <Route element={<ProtectedRoute />}>
@@ -108,6 +106,7 @@ export default function App() {
           <Route path="/community/create" element={<Community />} />
           <Route path="/community/profile" element={<CommunityProfile />} />
           <Route path="/expert-dashboard" element={<ExpertDashboard />} />
+          <Route path="/reviews" element={<Reviews />} />
         </Route>
       </Route>
 

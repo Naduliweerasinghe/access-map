@@ -26,9 +26,8 @@ import NotificationPanel from "@components/NotificationPanel";
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
   { label: "Leaderboard", to: "/leaderboard", icon: Award },
-  { label: "Community", to: "/community", icon: Users },
+  { label: "Community", to: "/community/intro", icon: Users },
   { label: "Reviews", to: "/review", icon: Star },
-  { label: "Community Intro", to: "/community/intro", icon: Users },
 ]
 
 export default function Navbar() {

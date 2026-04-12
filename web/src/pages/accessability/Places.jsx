@@ -22,7 +22,6 @@ import { Input } from "@components/ui/input";
 import { Button } from "@components/ui/button";
 import { useAuth } from "@context/authContext";
 import { fetchLocations } from "@services/locationService";
-import { getLocationByOsmId } from "@services/locationService";
 import {
   searchOSM,
   getAccessibilityProfile,
@@ -747,7 +746,7 @@ function OSMResultDetail({ result, onClose, onClaimBusiness }) {
 
         if (result.osmId) {
           try {
-            const locationRes = await getLocationByOsmId(result.osmId);
+            const locationRes = await searchOSM(result.osmId);
             setLocation(locationRes.data?.data);
           } catch {
             setLocation(null);

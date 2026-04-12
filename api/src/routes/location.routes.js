@@ -51,7 +51,7 @@ router.get('/search', locationController.searchLocations);
  *       200:
  *         description: OSM search results
  */
-router.get('/search/osm', locationController.searchOSMLocations);
+router.get('/search/osm', locationController.searchLocations);
 
 /**
  * @swagger
