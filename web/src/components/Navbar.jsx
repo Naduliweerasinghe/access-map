@@ -7,7 +7,6 @@ import {
   Accessibility,
   Award,
   MapPin,
-  Star,
   Users,
   Menu,
   X,
@@ -27,7 +26,6 @@ const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
   { label: "Leaderboard", to: "/leaderboard", icon: Award },
   { label: "Community", to: "/community/intro", icon: Users },
-  { label: "Reviews", to: "/review", icon: Star },
 ]
 
 export default function Navbar() {

@@ -21,7 +21,7 @@ import Claims from "@/pages/accessability/Claims";
 import AdminClaims from "@/pages/admin/AdminClaims";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminProfiles from "@/pages/admin/AdminProfiles";
-import Reviews from "@pages/Reviews";
+
 import ExpertDashboard from "@pages/ExpertDashboard";
 
 const ProtectedRoute = () => {
@@ -106,7 +106,7 @@ export default function App() {
           <Route path="/community/create" element={<Community />} />
           <Route path="/community/profile" element={<CommunityProfile />} />
           <Route path="/expert-dashboard" element={<ExpertDashboard />} />
-          <Route path="/reviews" element={<Reviews />} />
+          <Route path="/reviews" element={<Navigate to="/places" replace />} />
         </Route>
       </Route>
 

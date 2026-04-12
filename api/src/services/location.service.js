@@ -22,11 +22,44 @@ const streamToBuffer = (stream) =>
  * @returns {Promise<Object>} The updated location doc
  */
 const uploadLocationPhoto = async (userId, locationId, file) => {
-    if (!mongoose.Types.ObjectId.isValid(locationId)) {
-        throw new AppError('Invalid Location ID', 400);
+    let location = null;
+
+    // Try finding by ObjectId first, then by osmId
+    if (mongoose.Types.ObjectId.isValid(locationId)) {
+        location = await LocationReview.findById(locationId);
+    }
+    if (!location) {
+        location = await LocationReview.findOne({ osmId: locationId });
+    }
+    if (!location) {
+        // Fallback: Check if an AccessibilityProfile exists and auto-create the LocationReview
+        let profile = null;
+        if (mongoose.Types.ObjectId.isValid(locationId)) {
+            profile = await mongoose.model('AccessibilityProfile').findById(locationId);
+        }
+        if (!profile) {
+            profile = await mongoose.model('AccessibilityProfile').findOne({ osmId: locationId });
+        }
+
+        if (profile) {
+            let addressStr = 'Address not provided';
+            if (profile.address) {
+                const parts = [profile.address.street, profile.address.city, profile.address.district, profile.address.province].filter(Boolean);
+                if (parts.length > 0) addressStr = parts.join(', ');
+            }
+
+            location = await LocationReview.create({
+                locationName: profile.locationName,
+                category: profile.category,
+                address: addressStr,
+                osmId: profile.osmId,
+                coordinates: profile.coordinates,
+                addedBy: userId,
+                detailedProfileId: profile._id
+            });
+        }
     }
 
-    const location = await LocationReview.findById(locationId);
     if (!location) {
         throw new AppError('Location not found', 404);
     }
