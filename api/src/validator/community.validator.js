@@ -98,6 +98,28 @@ exports.validateCommunity = {
       .trim()
       .isLength({ min: 3 })
       .withMessage('Description must be at least 3 characters'),
+    body('pollQuestion')
+      .optional()
+      .trim()
+      .isLength({ min: 3 })
+      .withMessage('Poll question must be at least 3 characters'),
+    body('pollOptions')
+      .optional()
+      .custom((value) => {
+        let options = value;
+        if (typeof options === 'string') {
+          try {
+            options = JSON.parse(options);
+          } catch {
+            throw new Error('Poll options must be a JSON array');
+          }
+        }
+
+        if (!Array.isArray(options) || options.filter(Boolean).length < 2) {
+          throw new Error('Poll requires at least 2 valid options');
+        }
+        return true;
+      }),
     body('place')
       .optional()
       .isMongoId()
