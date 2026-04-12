@@ -7,6 +7,7 @@ const User = require('../models/User');
 const openStreetMapService = require('./openStreetMap.service');
 const AppError = require('../utils/AppError');
 const { awardBadge, awardMilestoneBadges, updateLeaderboardBadges } = require('../utils/gamification');
+const notificationService = require('./notification.service');
 
 // ─────────────────────────────────────────────
 // OSM SEARCH
@@ -116,6 +117,25 @@ const createAccessibilityProfile = async (body, userId) => {
     await awardBadge(userId, 'Profile Creator');
     await awardMilestoneBadges(userId);
     await updateLeaderboardBadges();
+
+    // Notify all admins about new profile creation
+    try {
+        const creator = await User.findById(userId).select('firstName lastName').lean();
+        const actorName = creator ? `${creator.firstName} ${creator.lastName}`.trim() : 'A user';
+        await notificationService.notifyAllAdmins(
+            'profile_created',
+            'New Accessibility Profile',
+            `${actorName} created a new profile for ${profile.locationName}`,
+            {
+                userId,
+                actorName,
+                locationId: profile._id,
+                locationName: profile.locationName
+            }
+        );
+    } catch (err) {
+        console.error('Failed to send profile creation notification:', err.message);
+    }
 
     return profile;
 };
@@ -316,7 +336,15 @@ const claimBusiness = async (profileId, body, userId) => {
     if (profile.isClaimed) throw new AppError('Location already claimed', 400);
 
     const existingClaim = await BusinessClaim.findOne({ profileId, claimedBy: userId, status: 'pending' });
-    if (existingClaim) throw new AppError('Pending claim already exists', 400);
+    if (existingClaim) {
+        throw new AppError('Pending claim already exists', 400, {
+            existingClaim: {
+                id: existingClaim._id,
+                status: existingClaim.status,
+                createdAt: existingClaim.createdAt,
+            },
+        });
+    }
 
     const { role, documents, additionalInfo } = body;
 
@@ -331,6 +359,26 @@ const claimBusiness = async (profileId, body, userId) => {
 
     const claim = await BusinessClaim.create({ profileId, claimedBy: userId, role, documents, additionalInfo, status: 'pending', aiAnalysis });
 
+    // Notify all admins about the new claim
+    try {
+        const claimant = await User.findById(userId).select('firstName lastName').lean();
+        const actorName = claimant ? `${claimant.firstName} ${claimant.lastName}`.trim() : 'A user';
+        await notificationService.notifyAllAdmins(
+            'claim_submitted',
+            'New Business Claim',
+            `${actorName} submitted a claim for ${profile.locationName}`,
+            {
+                userId,
+                actorName,
+                claimId: claim._id,
+                locationId: profile._id,
+                locationName: profile.locationName
+            }
+        );
+    } catch (err) {
+        console.error('Failed to send claim submission notification:', err.message);
+    }
+
     return {
         claimId: claim._id,
         status: 'pending_verification',
@@ -339,6 +387,16 @@ const claimBusiness = async (profileId, body, userId) => {
         estimatedReviewTime: '24 hours',
         nextSteps: ['Admin will review your documents', "You'll receive email notification", 'Once approved, you can manage this location'],
     };
+};
+
+/**
+ * Get all claims submitted by a user.
+ * @returns {BusinessClaim[]}
+ */
+const getMyClaims = async (userId) => {
+    return BusinessClaim.find({ claimedBy: userId })
+        .populate('profileId', 'locationName category address isClaimed claimedBy')
+        .sort('-createdAt');
 };
 
 /**
@@ -374,9 +432,10 @@ const getMyBusinesses = async (userId) => {
 const getPendingClaims = async (userRole) => {
     if (userRole !== 'admin') throw new AppError('Admin access required', 403);
 
-    return await BusinessClaim.find({ status: 'pending' })
+    return BusinessClaim.find({ status: 'pending' })
         .populate('profileId', 'locationName category address contact')
-        .populate('claimedBy', 'firstName lastName email');
+        .populate('claimedBy', 'firstName lastName email role')
+        .sort({ createdAt: -1 });
 };
 
 /**
@@ -393,7 +452,9 @@ const reviewClaim = async (claimId, body, admin) => {
 
     const claim = await BusinessClaim.findById(claimId);
     if (!claim) throw new AppError('Claim not found', 404);
-    if (claim.status !== 'pending') throw new AppError('Claim has already been processed', 400);
+    if (claim.status !== 'pending') throw new AppError('Claim has already been processed', 400, {
+        currentStatus: claim.status,
+    });
 
     claim.status = status;
     claim.reviewNotes = reviewNotes || '';
@@ -412,6 +473,41 @@ const reviewClaim = async (claimId, body, admin) => {
     }
 
     await claim.save();
+
+    // Notify the claimant about the decision
+    try {
+        const profile = await AccessibilityProfile.findById(claim.profileId).select('locationName').lean();
+        const locationName = profile?.locationName || 'a location';
+
+        if (status === 'approved') {
+            await notificationService.createNotification(
+                claim.claimedBy,
+                'claim_approved',
+                'Claim Approved',
+                `Your business claim for ${locationName} has been approved ✅`,
+                {
+                    claimId: claim._id,
+                    locationId: claim.profileId,
+                    locationName
+                }
+            );
+        } else {
+            await notificationService.createNotification(
+                claim.claimedBy,
+                'claim_rejected',
+                'Claim Rejected',
+                `Your business claim for ${locationName} was rejected`,
+                {
+                    claimId: claim._id,
+                    locationId: claim.profileId,
+                    locationName
+                }
+            );
+        }
+    } catch (err) {
+        console.error('Failed to send claim review notification:', err.message);
+    }
+
     return claim;
 };
 
@@ -433,6 +529,13 @@ const getAllProfiles = async (queryParams) => {
         .skip(startIndex)
         .limit(limit)
         .populate('addedBy', 'firstName lastName email')
+        .populate({
+            path: 'reviewData',
+            populate: {
+                path: 'userReviews.userId',
+                select: 'firstName lastName email role',
+            },
+        })
         .sort('-createdAt');
 
     const total = await AccessibilityProfile.countDocuments();
@@ -467,6 +570,7 @@ module.exports = {
     verifyProfile,
     getVerificationStatus,
     claimBusiness,
+    getMyClaims,
     getBusinessDashboard,
     getMyBusinesses,
     getPendingClaims,

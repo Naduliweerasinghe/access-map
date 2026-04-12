@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/authContext"
+import { getMyBusinesses } from "@services/accessibilityService"
 import {
   Accessibility,
   Award,
@@ -19,6 +20,7 @@ import {
   Bell,
 } from "lucide-react"
 import AccessMapLogo from "@assets/access-map-logo.png";
+import NotificationPanel from "@components/NotificationPanel";
 
 const navLinks = [
   { label: "Map", to: "/places", icon: MapPin },
@@ -35,6 +37,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [businessCount, setBusinessCount] = useState(0)
 
   const dropdownRef = useRef(null)
 
@@ -58,6 +61,31 @@ export default function Navbar() {
     document.addEventListener("mousedown", handler)
     return () => document.removeEventListener("mousedown", handler)
   }, [])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadBusinesses = async () => {
+      if (!isAuthenticated || user?.role === "admin") {
+        if (mounted) setBusinessCount(0)
+        return
+      }
+
+      try {
+        const response = await getMyBusinesses()
+        const businesses = response.data?.data || []
+        if (mounted) setBusinessCount(businesses.length)
+      } catch {
+        if (mounted) setBusinessCount(0)
+      }
+    }
+
+    loadBusinesses()
+
+    return () => {
+      mounted = false
+    }
+  }, [isAuthenticated, user?.role])
 
   const handleLogout = async () => {
     setDropdownOpen(false)
@@ -116,10 +144,7 @@ export default function Navbar() {
           ) : isAuthenticated ? (
             <>
               {/* Notifications */}
-              <button className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer">
-                <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
-              </button>
+              <NotificationPanel />
 
               {/* User dropdown */}
               <div className="relative" ref={dropdownRef}>
@@ -166,6 +191,20 @@ export default function Navbar() {
                     </div>
 
                     <div className="p-1">
+                      {businessCount > 0 ? (
+                        <Link
+                          to="/claims"
+                          className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Settings className="h-4 w-4 text-muted-foreground" />
+                            My Business
+                          </span>
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                            {businessCount}
+                          </span>
+                        </Link>
+                      ) : null}
                       <Link
                         to="/profile"
                         className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"

@@ -79,6 +79,11 @@ exports.claimBusiness = handle(async (req, res) => {
     res.status(201).json({ success: true, ...result });
 });
 
+exports.getMyClaims = handle(async (req, res) => {
+    const claims = await accessibilityService.getMyClaims(req.user._id);
+    res.status(200).json({ success: true, count: claims.length, data: claims });
+});
+
 exports.getBusinessDashboard = handle(async (req, res) => {
     const data = await accessibilityService.getBusinessDashboard(req.user._id);
     res.status(200).json({ success: true, data });
