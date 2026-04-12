@@ -124,6 +124,8 @@ export default function CommunityProfile() {
     postType: "Text",
     linkUrl: "",
     bodyText: "",
+    pollQuestion: "",
+    pollOptions: ["", ""],
   });
   const [savingPostId, setSavingPostId] = useState(null);
   const [deletingPostId, setDeletingPostId] = useState(null);
@@ -147,6 +149,9 @@ export default function CommunityProfile() {
 
   const startEdit = (post) => {
     const parsedLink = post.postType === "Link" ? parseLinkPost(post.description) : { url: "", bodyText: "" };
+    const pollQuestion = post.postType === "Poll" ? post.poll?.question || "" : "";
+    const pollOptions = post.postType === "Poll" ? (post.poll?.options || []).map((option) => option.label) : ["", ""];
+
     setEditingPostId(post._id);
     setEditForm({
       title: post.title || "",
@@ -154,12 +159,22 @@ export default function CommunityProfile() {
       postType: post.postType || "Text",
       linkUrl: parsedLink.url,
       bodyText: parsedLink.bodyText,
+      pollQuestion,
+      pollOptions: pollOptions.length >= 2 ? pollOptions : ["", ""],
     });
   };
 
   const cancelEdit = () => {
     setEditingPostId(null);
-    setEditForm({ title: "", description: "", postType: "Text", linkUrl: "", bodyText: "" });
+    setEditForm({
+      title: "",
+      description: "",
+      postType: "Text",
+      linkUrl: "",
+      bodyText: "",
+      pollQuestion: "",
+      pollOptions: ["", ""],
+    });
   };
 
   const handleEditChange = (field, value) => {
@@ -174,6 +189,8 @@ export default function CommunityProfile() {
     }
 
     let description = editForm.description.trim();
+    const updates = { title: trimmedTitle };
+
     if (editForm.postType === "Link") {
       if (!editForm.linkUrl.trim()) {
         toast.error("Link URL cannot be empty.");
@@ -183,17 +200,34 @@ export default function CommunityProfile() {
       if (editForm.bodyText.trim()) {
         description += `\n${editForm.bodyText.trim()}`;
       }
-    } else if (!description) {
+      updates.description = description;
+    } else if (editForm.postType === "Poll") {
+      const question = editForm.pollQuestion.trim();
+      const options = editForm.pollOptions.map((option) => option.trim()).filter(Boolean);
+      if (!question) {
+        toast.error("Poll question cannot be empty.");
+        return;
+      }
+      if (options.length < 2) {
+        toast.error("Poll requires at least 2 valid options.");
+        return;
+      }
+      description = `${question}\n${options.map((option, index) => `${index + 1}. ${option}`).join("\n")}`;
+      updates.description = description;
+      updates.pollQuestion = question;
+      updates.pollOptions = options;
+    } else {
+      updates.description = description;
+    }
+
+    if (editForm.postType !== "Images & Videos" && !updates.description) {
       toast.error("Description cannot be empty.");
       return;
     }
 
     setSavingPostId(postId);
     try {
-      await updateCommunityPost(postId, {
-        title: trimmedTitle,
-        description,
-      });
+      await updateCommunityPost(postId, updates);
       toast.success("Post updated successfully.");
       await fetchPosts();
       cancelEdit();
@@ -329,6 +363,31 @@ export default function CommunityProfile() {
                                 onChange={(event) => handleEditChange("bodyText", event.target.value)}
                                 className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                               />
+                            </div>
+                          </>
+                        ) : editForm.postType === "Poll" ? (
+                          <>
+                            <div>
+                              <label className="mb-2 block text-sm font-medium text-foreground">Poll Question</label>
+                              <textarea
+                                rows={3}
+                                value={editForm.pollQuestion}
+                                onChange={(event) => handleEditChange("pollQuestion", event.target.value)}
+                                className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                              />
+                            </div>
+                            <div className="space-y-3">
+                              <label className="mb-2 block text-sm font-medium text-foreground">Answer options</label>
+                              {editForm.pollOptions.map((option, index) => (
+                                <div key={index} className="flex items-center gap-3">
+                                  <input
+                                    value={option}
+                                    onChange={(event) => handleEditChange("pollOptions", editForm.pollOptions.map((opt, idx) => idx === index ? event.target.value : opt))}
+                                    placeholder={`Option ${index + 1}`}
+                                    className="flex-1 rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                  />
+                                </div>
+                              ))}
                             </div>
                           </>
                         ) : (
