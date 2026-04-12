@@ -216,7 +216,7 @@ export default function CommunityProfile() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-20">
+          <div className="flex min-h-[55vh] items-center justify-center">
             <Spinner className="h-12 w-12 text-primary" />
           </div>
         ) : posts.length === 0 ? (

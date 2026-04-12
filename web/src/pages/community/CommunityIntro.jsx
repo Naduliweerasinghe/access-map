@@ -53,7 +53,7 @@ export default function CommunityIntro() {
                     Visit live feed
                   </Button>
                 </Link>
-                <Link to="/community">
+                <Link to="/community/create">
                   <Button variant="outline" size="lg" className="px-5">
                     Post your story
                   </Button>

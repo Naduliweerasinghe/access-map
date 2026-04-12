@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { MessageCircle, Heart, Send, ChevronDown, Plus, MessageSquare, Link2, User } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -29,6 +29,7 @@ const formatAgo = (date) => {
 
 export default function Community() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +38,9 @@ export default function Community() {
   const [replyDrafts, setReplyDrafts] = useState({});
   const [replyOpen, setReplyOpen] = useState({});
   const [commentOpen, setCommentOpen] = useState({});
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(() => {
+    return location.pathname === "/community/create";
+  });
 
   const fetchFeed = async () => {
     setLoading(true);
@@ -254,7 +257,7 @@ export default function Community() {
       <main className="min-h-screen bg-background text-foreground">
         <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
           {loading ? (
-            <div className="flex justify-center py-20">
+            <div className="flex min-h-[55vh] items-center justify-center">
               <Spinner className="h-12 w-12 text-primary" />
             </div>
           ) : sortedPosts.length === 0 ? (
@@ -278,7 +281,7 @@ export default function Community() {
                         type="button"
                         onClick={() => submitLike(post._id)}
                         disabled={Boolean(likeLoading[post._id])}
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"} ${likeLoading[post._id] ? "cursor-not-allowed opacity-70" : ""}`}
+                        className={`inline-flex flex-shrink-0 items-center gap-2 rounded-full whitespace-nowrap px-3 py-2 text-sm font-semibold transition ${isLiked(post) ? "bg-emerald-100 text-emerald-700" : "bg-muted hover:bg-muted/80 text-foreground"} ${likeLoading[post._id] ? "cursor-not-allowed opacity-70" : ""}`}
                       >
                         <Heart className="h-4 w-4" />
                         {isLiked(post) ? "Unlike" : "Like"}
@@ -286,7 +289,7 @@ export default function Community() {
                       <button
                         type="button"
                         onClick={() => toggleComments(post._id)}
-                        className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
+                        className="inline-flex flex-shrink-0 items-center gap-2 rounded-full whitespace-nowrap border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
                       >
                         <MessageCircle className="h-4 w-4" />
                         {post.comments?.length || 0} comments

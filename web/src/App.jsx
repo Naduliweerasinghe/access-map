@@ -60,6 +60,7 @@ export default function App() {
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/community/intro" element={<CommunityIntro />} />
           <Route path="/community" element={<Community />} />
+          <Route path="/community/create" element={<Community />} />
           <Route path="/community/profile" element={<CommunityProfile />} />
           <Route path="/expert-dashboard" element={<ExpertDashboard />} />
         </Route>
