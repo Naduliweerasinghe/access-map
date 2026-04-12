@@ -3,7 +3,7 @@ import { useAuth } from "@context/authContext";
 import { Spinner } from "@components/ui/spinner";
 
 import Home from "@pages/Home"
-import Places from "@pages/Places"
+import Places from "@/pages/accessability/Places"
 import Login from "@pages/auth/Login"
 import Register from "@pages/auth/Register"
 import ForgotPassword from "@pages/auth/ForgotPassword"
@@ -17,6 +17,10 @@ import ProtectedLayout from "@components/ProtectedLayout"
 import Community from "./pages/community/Community";
 import CommunityIntro from "./pages/community/CommunityIntro";
 import CommunityProfile from "./pages/community/CommunityProfile";
+import Claims from "@/pages/accessability/Claims";
+import AdminClaims from "@/pages/admin/AdminClaims";
+import AdminDashboard from "@/pages/admin/AdminDashboard";
+import AdminProfiles from "@/pages/admin/AdminProfiles";
 import Reviews from "@pages/Reviews";
 import ExpertDashboard from "@pages/ExpertDashboard";
 
@@ -44,13 +48,54 @@ const PublicRoute = () => {
   return !isAuthenticated ? <Outlet /> : <Navigate to="/" replace />;
 }
 
+const AdminRoute = () => {
+  const { isAuthenticated, loading, user } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  return isAuthenticated && user?.role === "admin" ? <Outlet /> : <Navigate to="/" replace />;
+};
+
+const HomeRoute = () => {
+  const { isAuthenticated, loading, user } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (isAuthenticated && user?.role === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return <Home />;
+};
+
 export default function App() {
   return (
     <Routes>
 
       <Route element={<ProtectedLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomeRoute />} />
         <Route path="/places" element={<Places />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/claims" element={<Claims />} />
+          <Route path="/claims/new" element={<Claims />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/profiles" element={<AdminProfiles />} />
+            <Route path="/admin/claims" element={<AdminClaims />} />
+          </Route>
+        </Route>
         <Route path="/reviews" element={<Navigate to="/community" replace />} />
         <Route path="/review" element={<Navigate to="/community" replace />} />
         <Route path="/map" element={<Navigate to="/places" replace />} />

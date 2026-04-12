@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const accessibilityController = require('../controllers/accessibility.controller');
 const { protect, isAdmin } = require('../middleware/auth');
-const { validateAccessibilityProfile } = require('../validator/accessibility.validator');
+const { validateAccessibilityProfile, validateBusinessClaim } = require('../validator/accessibility.validator');
 
 /**
  * @swagger
@@ -178,6 +178,21 @@ router.get('/business/dashboard', protect, accessibilityController.getBusinessDa
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get('/business/mine', protect, accessibilityController.getMyBusinesses);
+
+/**
+ * @swagger
+ * /api/v1/accessibility/business/claims:
+ *   get:
+ *     summary: Get all business claims submitted by the current user
+ *     description: Returns the full claim history for the authenticated user.
+ *     tags: [Business]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of claims submitted by the user
+ */
+router.get('/business/claims', protect, accessibilityController.getMyClaims);
 
 /**
  * @swagger
@@ -360,7 +375,7 @@ router.delete('/admin/places/:id', protect, isAdmin, accessibilityController.del
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/admin/claims/:claimId/review', protect, accessibilityController.reviewClaim);
+router.post('/admin/claims/:claimId/review', protect, validateBusinessClaim.review, accessibilityController.reviewClaim);
 
 /**
  * @swagger
@@ -439,7 +454,7 @@ router.post('/admin/claims/:claimId/review', protect, accessibilityController.re
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/:id/claim', protect, accessibilityController.claimBusiness);
+router.post('/:id/claim', protect, validateBusinessClaim.claim, accessibilityController.claimBusiness);
 
 /**
  * @swagger

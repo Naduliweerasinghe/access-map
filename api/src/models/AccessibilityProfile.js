@@ -410,11 +410,13 @@ accessibilityProfileSchema.index({ 'scores.overallAccessibility': -1 });
 
 // Virtual for getting lat/lng easily
 accessibilityProfileSchema.virtual('latitude').get(function () {
-    return this.coordinates.coordinates[1];
+    const coords = this.coordinates?.coordinates;
+    return Array.isArray(coords) && coords.length > 1 ? coords[1] : null;
 });
 
 accessibilityProfileSchema.virtual('longitude').get(function () {
-    return this.coordinates.coordinates[0];
+    const coords = this.coordinates?.coordinates;
+    return Array.isArray(coords) && coords.length > 0 ? coords[0] : null;
 });
 
 // Method to calculate overall accessibility score

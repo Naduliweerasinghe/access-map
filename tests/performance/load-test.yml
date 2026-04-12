@@ -1,21 +1,26 @@
 config:
-  target: 'http://localhost:3000'
+  target: 'http://127.0.0.1:10000'
   phases:
-    - duration: 60
+    - duration: 30
       arrivalRate: 5
       name: Warm up
-    - duration: 120
-      arrivalRate: 10
-      rampTo: 50
+    - duration: 60
+      arrivalRate: 5
+      rampTo: 20
       name: Ramp up load
-    - duration: 600
-      arrivalRate: 50
+    - duration: 120
+      arrivalRate: 20
       name: Sustained load
 
 scenarios:
-  - flow:
+  - name: "Public Places and Search Flow"
+    flow:
       - get:
-          url: "/health"
+          url: "/api/v1/locations"
+          expect:
+            - statusCode: 200
       - think: 1
       - get:
-          url: "/api/v1/resource"
+          url: "/api/v1/accessibility/search-osm?q=colombo"
+          expect:
+            - statusCode: 200

@@ -1,8 +1,10 @@
 const axios = require('axios');
 const CommunityPost = require('../models/CommunityPost');
+const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { uploadFile, downloadFile } = require('../config/gridfs');
 const gamification = require('../utils/gamification');
+const notificationService = require('./notification.service');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_API_URL = process.env.GEMINI_API_URL;
@@ -318,6 +320,23 @@ async function toggleLike(userId, id) {
     post.likes = post.likes.filter((u) => u.toString() !== uid);
   } else {
     post.likes.push(userId);
+
+    // Notify post author about the like
+    try {
+      if (post.author) {
+        const liker = await User.findById(userId).select('firstName lastName').lean();
+        const actorName = liker ? `${liker.firstName} ${liker.lastName}`.trim() : 'Someone';
+        await notificationService.createNotification(
+          post.author,
+          'post_liked',
+          'Post Liked',
+          `${actorName} liked your post "${post.title}"`,
+          { userId, actorName, postId: post._id }
+        );
+      }
+    } catch (err) {
+      console.error('Failed to send like notification:', err.message);
+    }
   }
 
   await post.save();
@@ -330,6 +349,24 @@ async function addComment(userId, id, content) {
 
   post.comments.push({ user: userId, content });
   await post.save();
+
+  // Notify post author about the comment
+  try {
+    if (post.author) {
+      const commenter = await User.findById(userId).select('firstName lastName').lean();
+      const actorName = commenter ? `${commenter.firstName} ${commenter.lastName}`.trim() : 'Someone';
+      await notificationService.createNotification(
+        post.author,
+        'comment_received',
+        'New Comment',
+        `${actorName} commented on your post "${post.title}"`,
+        { userId, actorName, postId: post._id }
+      );
+    }
+  } catch (err) {
+    console.error('Failed to send comment notification:', err.message);
+  }
+
   return post.comments;
 }
 
@@ -342,6 +379,24 @@ async function replyToComment(userId, id, commentId, content) {
 
   comment.replies.push({ user: userId, content });
   await post.save();
+
+  // Notify comment author about the reply
+  try {
+    if (comment.user) {
+      const replier = await User.findById(userId).select('firstName lastName').lean();
+      const actorName = replier ? `${replier.firstName} ${replier.lastName}`.trim() : 'Someone';
+      await notificationService.createNotification(
+        comment.user,
+        'reply_received',
+        'New Reply',
+        `${actorName} replied to your comment`,
+        { userId, actorName, postId: post._id }
+      );
+    }
+  } catch (err) {
+    console.error('Failed to send reply notification:', err.message);
+  }
+
   return comment.replies;
 }
 

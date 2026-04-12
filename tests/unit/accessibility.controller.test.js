@@ -354,11 +354,8 @@ describe('Accessibility Service Unit Tests', () => {
             const mockClaims = [{ _id: 'c1', status: 'pending' }];
             const chain = {
                 populate: jest.fn().mockReturnThis(),
+                sort: jest.fn().mockResolvedValue(mockClaims),
             };
-            // Second .populate() resolves to the array
-            chain.populate
-                .mockReturnValueOnce(chain)            // first .populate() → still chainable
-                .mockResolvedValueOnce(mockClaims);    // second .populate() → resolves
 
             BusinessClaim.find = jest.fn().mockReturnValue(chain);
 
