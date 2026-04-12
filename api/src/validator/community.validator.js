@@ -23,11 +23,20 @@ exports.validateCommunity = {
       .isLength({ min: 3, max: 255 })
       .withMessage('Title must be between 3 and 255 characters'),
     body('description')
+      .optional()
       .trim()
-      .notEmpty()
-      .withMessage('Description is required')
-      .isLength({ min: 3 })
-      .withMessage('Description must be at least 3 characters'),
+      .custom((value, { req }) => {
+        const postType = req.body.postType;
+        if (postType !== 'Images & Videos') {
+          if (!value) {
+            throw new Error('Description is required');
+          }
+          if (value.trim().length < 3) {
+            throw new Error('Description must be at least 3 characters');
+          }
+        }
+        return true;
+      }),
     body('postType')
       .optional()
       .trim()

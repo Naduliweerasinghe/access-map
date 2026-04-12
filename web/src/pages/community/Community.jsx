@@ -195,7 +195,7 @@ export default function Community() {
       return { url: "", bodyText: "" };
     }
 
-    const linkHeader = description.match(/^Link:\s*(\S+)(?:\r?\n+([\s\S]*))?/i);
+    const linkHeader = description.match(/^Link:\s*(\S+)(?:[\s\r\n]+([\s\S]*))?/i);
     if (linkHeader) {
       return { url: linkHeader[1].trim(), bodyText: (linkHeader[2] || "").trim() };
     }
