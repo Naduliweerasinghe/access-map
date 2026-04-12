@@ -133,7 +133,7 @@ describe('Verification Service Unit Tests', () => {
 
             expect(User.updateMany).toHaveBeenCalledWith(
                 { _id: { $in: ['v1', 'v2', 'v3', 'v4'] } },
-                { $inc: { 'stats.points': 20 } }
+                { $inc: { 'stats.points': 10 } }
             );
             expect(result.isNowCommunityVerified).toBe(true);
             expect(result.verificationLevel).toBe('community_verified');

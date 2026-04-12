@@ -14,6 +14,11 @@ const reviewSchema = new mongoose.Schema({
         hearing: { type: Number, min: 1, max: 5 },
         cognitive: { type: Number, min: 1, max: 5 }
     },
+    customFeatureRatings: {
+        type: Map,
+        of: Number,
+        default: {}
+    },
     overallRating: {
         type: Number,
         min: 1,

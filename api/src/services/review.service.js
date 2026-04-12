@@ -90,7 +90,7 @@ const recalculateAverages = async (location) => {
  * @returns {Promise<Object>} The updated LocationReview document
  */
 const addReview = async (userId, data) => {
-    const { locationId, overallRating, categoryRatings, review } = data;
+    const { locationId, overallRating, categoryRatings, customFeatureRatings, review } = data;
     let location = null;
 
     if (mongoose.Types.ObjectId.isValid(locationId)) {
@@ -131,6 +131,7 @@ const addReview = async (userId, data) => {
         userId,
         overallRating,
         categoryRatings: categoryRatings || {},
+        customFeatureRatings: customFeatureRatings || {},
         review: review || {}
     };
 

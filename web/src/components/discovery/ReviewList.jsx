@@ -7,7 +7,7 @@ import { deleteReview, reportReview, toggleHelpful, updateReview } from '@/servi
 import { toast } from 'react-hot-toast';
 import { useAuth } from '@/context/authContext';
 
-export function ReviewList({ reviews, loading, onImageClick, onChanged }) {
+export function ReviewList({ reviews, loading, onImageClick, onChanged, availableFeatures = [] }) {
   const { user, isAuthenticated } = useAuth();
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -140,6 +140,42 @@ export function ReviewList({ reviews, loading, onImageClick, onChanged }) {
     }
   };
 
+  const getCustomFeatureRatings = (review) => {
+    if (!review?.customFeatureRatings) return {};
+    if (review.customFeatureRatings instanceof Map) {
+      return Object.fromEntries(review.customFeatureRatings.entries());
+    }
+    return review.customFeatureRatings;
+  };
+
+  const toDisplayLabel = (key) =>
+    key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase());
+
+  const getFeaturesToRender = (review) => {
+    if (availableFeatures.length > 0) {
+      return availableFeatures;
+    }
+
+    const customFeatureRatings = getCustomFeatureRatings(review);
+    return [
+      ...Object.keys(review?.categoryRatings || {}).map((key) => ({
+        id: key,
+        label: {
+          wheelchair: 'Wheelchair',
+          visual: 'Visual',
+          hearing: 'Hearing',
+          cognitive: 'Cognitive',
+        }[key] || toDisplayLabel(key),
+        type: 'category',
+      })),
+      ...Object.keys(customFeatureRatings).map((key) => ({
+        id: key,
+        label: key,
+        type: 'custom',
+      })),
+    ];
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -267,47 +303,50 @@ export function ReviewList({ reviews, loading, onImageClick, onChanged }) {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-4 mt-6">
-            {[
-              { id: 'wheelchair', label: 'Wheelchair' },
-              { id: 'visual', label: 'Visual' },
-              { id: 'hearing', label: 'Hearing' }
-            ].map((cat) => (
-              review.categoryRatings?.[cat.id] > 0 && (
-                <div key={cat.id} className="flex flex-col gap-1">
-                  <span className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground/70">{cat.label}</span>
-                  <div className="flex gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        size={10}
-                        className={`${s <= review.categoryRatings[cat.id] ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/10'}`}
-                      />
-                    ))}
-                  </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-6">
+            {getFeaturesToRender(review).map((feature) => {
+              const customFeatureRatings = getCustomFeatureRatings(review);
+              const value = feature.type === 'custom'
+                ? Number(customFeatureRatings[feature.id] || 0)
+                : Number(review?.categoryRatings?.[feature.id] || 0);
+
+              return (
+              <div key={`${feature.type}-${feature.id}`} className="rounded-3xl border border-border/50 bg-slate-50 p-3 min-h-[86px] shadow-sm">
+                <span className="block text-[10px] font-black uppercase tracking-[0.35em] text-muted-foreground/80 mb-2">
+                  {feature.label}
+                </span>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={14}
+                      className={s <= value ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/20'}
+                    />
+                  ))}
                 </div>
-              )
-            ))}
+              </div>
+              );
+            })}
           </div>
 
-          <div className="flex items-center justify-between mt-8 pt-4 border-t border-dashed border-border/60">
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => handleHelpful(review._id)}
-                className="h-8 rounded-full text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-              >
-                <ThumbsUp size={14} className="mr-2" />
-                Helpful ({review.helpfulVotes || 0})
-              </Button>
+          <div className="mt-8 pt-4 border-t border-dashed border-border/60 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => handleHelpful(review._id)}
+              className="h-8 px-3 rounded-full text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
+            >
+              <ThumbsUp size={14} className="mr-1" />
+              Helpful ({review.helpfulVotes || 0})
+            </Button>
 
+            <div className="flex flex-wrap gap-2 items-center justify-end">
               {canManageReview(review) && editingReviewId !== review._id && (
                 <>
-                  <Button size="sm" variant="outline" className="h-8 rounded-full text-[10px] uppercase" onClick={() => beginEdit(review)}>
+                  <Button size="sm" variant="outline" className="h-8 px-3 rounded-full text-[10px] uppercase" onClick={() => beginEdit(review)}>
                     Edit
                   </Button>
-                  <Button size="sm" variant="destructive" className="h-8 rounded-full text-[10px] uppercase" onClick={() => submitDelete(review._id)}>
+                  <Button size="sm" variant="destructive" className="h-8 px-3 rounded-full text-[10px] uppercase" onClick={() => submitDelete(review._id)}>
                     Delete
                   </Button>
                 </>
@@ -317,9 +356,9 @@ export function ReviewList({ reviews, loading, onImageClick, onChanged }) {
                 size="sm"
                 variant="ghost"
                 onClick={() => handleReport(review._id)}
-                className="h-8 rounded-full text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-colors group/report"
+                className="h-8 px-3 rounded-full text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-colors group/report"
               >
-                <Flag size={14} className="mr-2 group-hover/report:fill-destructive" />
+                <Flag size={14} className="mr-1 group-hover/report:fill-destructive" />
                 Report
               </Button>
             </div>

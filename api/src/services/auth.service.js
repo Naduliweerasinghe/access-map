@@ -134,8 +134,7 @@ const register = async (userData) => {
     console.error("failed to send verification email", err.message);
   }
 
-  // Award welcome badges
-  await awardBadge(user._id, "welcome_badge");
+  // reach welcome badge
   await awardBadge(user._id, 'Welcome Explorer');
 
   const accessToken = generateAccessToken(user);

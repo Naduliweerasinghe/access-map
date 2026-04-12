@@ -20,6 +20,28 @@ export function LocationReviewSheet({ location, onClose }) {
   const [uploading, setUploading] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
 
+  const additionalRatingFeatures = Array.from(
+    new Map(
+      (Array.isArray(activeLocation?.quickAccessibility?.additionalFeatures)
+        ? activeLocation.quickAccessibility.additionalFeatures
+        : []
+      )
+        .filter(Boolean)
+        .map((feature) => {
+          const normalized = String(feature).trim();
+          return [normalized.toLowerCase(), { id: normalized, label: normalized, type: 'custom' }];
+        })
+    ).values()
+  );
+
+  const availableRatingFeatures = [
+    { id: 'wheelchair', label: 'Wheelchair', type: 'category' },
+    { id: 'visual', label: 'Visual', type: 'category' },
+    { id: 'hearing', label: 'Hearing', type: 'category' },
+    { id: 'cognitive', label: 'Cognitive', type: 'category' },
+    ...additionalRatingFeatures
+  ];
+
   useEffect(() => {
     setActiveLocation(location);
   }, [location]);
@@ -150,34 +172,20 @@ export function LocationReviewSheet({ location, onClose }) {
                 { key: 'hasAccessibleRestroom', label: 'Accessible Restroom' },
                 { key: 'hasAccessibleParking', label: 'Accessible Parking' },
                 { key: 'hasWideEntrance', label: 'Wide Entrance' },
-              ].map((flag) => (
-                <div key={flag.key} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold uppercase ${activeLocation.quickAccessibility?.[flag.key] ? 'border-primary/20 bg-primary/5 text-primary' : 'border-border text-muted-foreground opacity-60'}`}>
-                  <div className={`w-2 h-2 rounded-full ${activeLocation.quickAccessibility?.[flag.key] ? 'bg-primary animate-pulse' : 'bg-muted'}`} />
-                  {flag.label}
-                </div>
-              ))}
-
-              {Array.isArray(activeLocation.quickAccessibility?.additionalFeatures) && activeLocation.quickAccessibility.additionalFeatures.map((feature) => (
-                <div key={`custom-${feature}`} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-primary/20 bg-primary/5 text-primary text-[11px] font-bold uppercase">
-                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                  {feature}
-                </div>
-              ))}
+                ...(Array.isArray(activeLocation.quickAccessibility?.additionalFeatures)
+                  ? activeLocation.quickAccessibility.additionalFeatures.map((feature) => ({ key: feature, label: feature, custom: true }))
+                  : []),
+              ].map((flag) => {
+                const isFixedActive = !flag.custom && activeLocation.quickAccessibility?.[flag.key];
+                return (
+                  <div key={flag.key} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold uppercase ${isFixedActive ? 'border-primary/20 bg-primary/5 text-primary' : 'border-border text-muted-foreground opacity-60'}`}>
+                    <div className={`w-2 h-2 rounded-full ${isFixedActive ? 'bg-primary animate-pulse' : 'bg-muted'}`} />
+                    {flag.label}
+                  </div>
+                );
+              })}
             </div>
           </div>
-
-          {Array.isArray(activeLocation.quickAccessibility?.additionalFeatures) && activeLocation.quickAccessibility.additionalFeatures.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/70">Additional Accessibility Features</p>
-              <div className="flex flex-wrap gap-2">
-                {activeLocation.quickAccessibility.additionalFeatures.map((feature) => (
-                  <Badge key={`extra-${feature}`} className="bg-primary/10 text-primary border-none rounded-full px-3 py-1 text-[10px] uppercase font-bold tracking-wide">
-                    {feature}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* AI Insights Gallery */}
           {activeLocation.photos?.length > 0 && (
@@ -276,6 +284,7 @@ export function LocationReviewSheet({ location, onClose }) {
             <ReviewList 
               reviews={reviews}
               loading={false}
+              availableFeatures={availableRatingFeatures}
               onImageClick={(url) => setPreviewImage(url)}
               onChanged={async () => {
                 const id = activeLocation?._id || activeLocation?.osmId || activeLocation?.osm_id;
@@ -293,7 +302,10 @@ export function LocationReviewSheet({ location, onClose }) {
           onClose={() => setShowAddReview(false)} 
           onSuccess={() => {
             setShowAddReview(false);
-            fetchReviews();
+            const id = activeLocation?._id || activeLocation?.osmId || activeLocation?.osm_id;
+            if (id) {
+              fetchReviews(id);
+            }
           }}
         />
       )}

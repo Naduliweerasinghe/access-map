@@ -26,8 +26,7 @@ const navLinks = [
   { label: "Leaderboard", to: "/leaderboard", icon: Award },
   { label: "Community", to: "/community", icon: Users },
   { label: "Reviews", to: "/review", icon: Star },
-  { label: "Leaderboard", to: "/leaderboard", icon: Award },
-  { label: "Community", to: "/community/intro", icon: Users },
+  { label: "Community Intro", to: "/community/intro", icon: Users },
 ]
 
 export default function Navbar() {
@@ -96,7 +95,7 @@ export default function Navbar() {
         {/* Desktop nav links */}
         <ul className="hidden md:flex items-center gap-1">
           {navLinks.map(({ label, to, icon: Icon }) => (
-            <li key={to}>
+            <li key={`${label}-${to}`}>
               <Link
                 to={to}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -229,7 +228,7 @@ export default function Navbar() {
           {/* Nav links */}
           <ul className="space-y-1">
             {navLinks.map(({ label, to, icon: Icon }) => (
-              <li key={to}>
+              <li key={`${label}-${to}`}>
                 <Link
                   to={to}
                   className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${

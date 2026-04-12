@@ -112,9 +112,10 @@ const createAccessibilityProfile = async (body, userId) => {
     profile.calculateAccessibilityScore();
     await profile.save();
 
-    await User.findByIdAndUpdate(userId, { $inc: { 'stats.points': 100 } });
+    await User.findByIdAndUpdate(userId, { $inc: { 'stats.points': 50 } });
     await awardBadge(userId, 'Profile Creator');
     await awardMilestoneBadges(userId);
+    await updateLeaderboardBadges();
 
     return profile;
 };
@@ -211,9 +212,10 @@ const updateAccessibilityInfo = async (id, body, user) => {
     profile.calculateAccessibilityScore();
     await profile.save();
 
-    await User.findByIdAndUpdate(user._id, { $inc: { 'stats.points': 50 } });
+    await User.findByIdAndUpdate(user._id, { $inc: { 'stats.points': 20 } });
     await awardBadge(user._id, 'Verified Editor');
     await awardMilestoneBadges(user._id);
+    await updateLeaderboardBadges();
 
     return profile;
 };
@@ -250,13 +252,14 @@ const verifyProfile = async (profileId, userId) => {
 
     if (justReachedThreshold) {
         const verifierIds = profile.verification.verifiedBy.map((v) => v.userId);
-        await User.updateMany({ _id: { $in: verifierIds } }, { $inc: { 'stats.points': 20 } });
+        await User.updateMany({ _id: { $in: verifierIds } }, { $inc: { 'stats.points': 10 } });
         await Promise.all(
           verifierIds.map(async (verifierId) => {
             await awardBadge(verifierId, 'Community Verifier');
             await awardMilestoneBadges(verifierId);
           })
         );
+        await updateLeaderboardBadges();
     }
 
     const message = justReachedThreshold

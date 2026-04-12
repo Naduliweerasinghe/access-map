@@ -80,7 +80,8 @@ export default function Places() {
   const loadPlaces = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await getAllLocations(selectedCategory);
+      const params = selectedCategory ? { category: selectedCategory } : {};
+      const res = await getAllLocations(params);
       setPlaces(res.data.data || []);
     } catch (error) {
        console.error("Failed to load places", error);

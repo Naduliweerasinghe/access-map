@@ -38,6 +38,7 @@ export function ReviewForm({ location, onClose, onSuccess }) {
 
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [customFeatureRatings, setCustomFeatureRatings] = useState({});
 
   const fixedFlags = [
     { key: 'hasRamp', label: 'Entrance Ramp' },
@@ -47,15 +48,45 @@ export function ReviewForm({ location, onClose, onSuccess }) {
     { key: 'hasWideEntrance', label: 'Wide Entrance' },
   ];
 
-  const enabledFixedFlags = fixedFlags
-    .filter((flag) => Boolean(location?.quickAccessibility?.[flag.key]))
-    .map((flag) => flag.label);
-
   const additionalFlags = Array.isArray(location?.quickAccessibility?.additionalFeatures)
     ? location.quickAccessibility.additionalFeatures.filter(Boolean)
     : [];
 
-  const allQuickFlags = [...enabledFixedFlags, ...additionalFlags];
+  const additionalFlagsKey = additionalFlags.join('|');
+
+  const ratingItems = [
+    ...ratingCategories,
+    ...additionalFlags.map((feature) => ({ id: `feature:${feature}`, label: feature })),
+  ];
+
+  useEffect(() => {
+    if (additionalFlags.length === 0) {
+      if (Object.keys(customFeatureRatings).length > 0) {
+        setCustomFeatureRatings({});
+      }
+      return;
+    }
+
+    setCustomFeatureRatings((prev) => {
+      const nextRatings = {};
+      let updated = false;
+
+      additionalFlags.forEach((feature) => {
+        if (prev[feature] === undefined) {
+          updated = true;
+        }
+        nextRatings[feature] = prev[feature] || 0;
+      });
+
+      Object.keys(prev).forEach((feature) => {
+        if (!additionalFlags.includes(feature)) {
+          updated = true;
+        }
+      });
+
+      return updated ? nextRatings : prev;
+    });
+  }, [additionalFlagsKey]);
 
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
@@ -72,6 +103,12 @@ export function ReviewForm({ location, onClose, onSuccess }) {
   };
 
   const setRating = (cat, val) => {
+    if (cat.startsWith('feature:')) {
+      const feature = cat.replace('feature:', '');
+      setCustomFeatureRatings((prev) => ({ ...prev, [feature]: val }));
+      return;
+    }
+
     if (cat === 'overall') {
       setFormData(prev => ({ ...prev, overallRating: val }));
     } else {
@@ -86,7 +123,7 @@ export function ReviewForm({ location, onClose, onSuccess }) {
     setSelectedLocationName(location?.locationName || '');
     setFormData((prev) => ({
       ...prev,
-      locationId: location?._id || '',
+      locationId: location?._id || location?.osmId || location?.osm_id || '',
     }));
   }, [location]);
 
@@ -101,10 +138,30 @@ export function ReviewForm({ location, onClose, onSuccess }) {
       return;
     }
 
+    const locationId = formData.locationId || location?.osmId || location?.osm_id || '';
+    if (!locationId) {
+      toast.error('Unable to submit review because the location is missing. Please refresh and try again.');
+      return;
+    }
+
     setLoading(true);
     try {
-      // 1. Create the Review
-      const res = await addReview(formData);
+      const sanitizedCategoryRatings = Object.entries(formData.categoryRatings)
+        .filter(([, value]) => Number(value) > 0)
+        .reduce((acc, [key, value]) => ({ ...acc, [key]: value }), {});
+
+      const payload = {
+        locationId,
+        overallRating: formData.overallRating,
+        ...(Object.keys(sanitizedCategoryRatings).length > 0 && { categoryRatings: sanitizedCategoryRatings }),
+        customFeatureRatings,
+        review: {
+          title: formData.review.title,
+          text: formData.review.text,
+        }
+      };
+
+      const res = await addReview(payload);
       
       // 2. If photo is selected, upload it
       if (selectedPhoto) {
@@ -208,28 +265,15 @@ export function ReviewForm({ location, onClose, onSuccess }) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
-              {ratingCategories.map((cat) => (
+              {[...ratingCategories, ...additionalFlags.map((feature) => ({ id: `feature:${feature}`, label: feature }))].map((item) => (
                 <StarRating 
-                  key={cat.id} 
-                  value={formData.categoryRatings[cat.id]} 
-                  cat={cat.id} 
-                  label={cat.label} 
+                  key={item.id} 
+                  value={item.id.startsWith('feature:') ? (customFeatureRatings[item.label] || 0) : formData.categoryRatings[item.id]} 
+                  cat={item.id} 
+                  label={item.label} 
                 />
               ))}
             </div>
-
-            {allQuickFlags.length > 0 && (
-              <div className="space-y-2 rounded-2xl border border-primary/10 bg-primary/5 p-3">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Quick Accessibility Flags</p>
-                <div className="flex flex-wrap gap-2">
-                  {allQuickFlags.map((flag) => (
-                    <span key={flag} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/20">
-                      {flag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <Separator className="opacity-40" />
 

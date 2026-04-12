@@ -210,6 +210,15 @@ export function QuickAddModal({ isOpen, onClose, onRefresh, initialCoords, impor
     }));
   };
 
+  const quickAccessibilityFlags = [
+    { id: 'hasRamp', label: 'Entrance Ramp' },
+    { id: 'hasElevator', label: 'Elevator' },
+    { id: 'hasAccessibleRestroom', label: 'Accessible Restroom' },
+    { id: 'hasAccessibleParking', label: 'Accessible Parking' },
+    { id: 'hasWideEntrance', label: 'Wide Entrance' },
+    ...formData.additionalFeatures.map((feature) => ({ id: feature, label: feature, custom: true })),
+  ];
+
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-300">
       <Card className="w-full max-w-lg shadow-2xl border-primary/10">
@@ -281,25 +290,23 @@ export function QuickAddModal({ isOpen, onClose, onRefresh, initialCoords, impor
             <div className="space-y-3 pt-2">
               <Label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Quick Accessibility Flags</Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {[
-                  { id: 'hasRamp', label: 'Entrance Ramp' },
-                  { id: 'hasElevator', label: 'Elevator' },
-                  { id: 'hasAccessibleRestroom', label: 'Accessible Restroom' },
-                  { id: 'hasAccessibleParking', label: 'Accessible Parking' },
-                  { id: 'hasWideEntrance', label: 'Wide Entrance' },
-                ].map((flag) => (
+                {quickAccessibilityFlags.map((flag) => (
                   <button
                     key={flag.id}
                     type="button"
-                    onClick={() => toggleFlag(flag.id)}
+                    onClick={() => flag.custom ? removeCustomFeature(flag.id) : toggleFlag(flag.id)}
                     className={`flex items-center justify-between px-3 py-2 rounded-xl border text-sm transition-all ${
-                      formData[flag.id] 
-                        ? 'bg-primary/5 border-primary text-primary' 
+                      flag.custom || formData[flag.id]
+                        ? 'bg-primary/5 border-primary text-primary'
                         : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted'
                     }`}
                   >
-                    {flag.label}
-                    {formData[flag.id] && <Check size={16} />}
+                    <span>{flag.label}</span>
+                    {flag.custom ? (
+                      <X size={14} className="text-primary/80 hover:text-primary" />
+                    ) : (
+                      formData[flag.id] && <Check size={16} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -324,19 +331,6 @@ export function QuickAddModal({ isOpen, onClose, onRefresh, initialCoords, impor
                   Add
                 </Button>
               </div>
-
-              {formData.additionalFeatures.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {formData.additionalFeatures.map((feature) => (
-                    <span key={feature} className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                      {feature}
-                      <button type="button" onClick={() => removeCustomFeature(feature)} className="text-primary/80 hover:text-primary">
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           </CardContent>
           <CardFooter className="flex gap-3 pt-6">
