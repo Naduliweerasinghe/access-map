@@ -432,10 +432,10 @@ const getMyBusinesses = async (userId) => {
 const getPendingClaims = async (userRole) => {
     if (userRole !== 'admin') throw new AppError('Admin access required', 403);
 
-    return await BusinessClaim.find({ status: 'pending' })
+    return BusinessClaim.find({ status: 'pending' })
         .populate('profileId', 'locationName category address contact')
-    .populate('claimedBy', 'firstName lastName email role')
-    .sort('-createdAt');
+        .populate('claimedBy', 'firstName lastName email role')
+        .sort({ createdAt: -1 });
 };
 
 /**

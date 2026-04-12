@@ -20,7 +20,7 @@ const { encode } = require("hi-base32");
 
 const refreshToken = async (refreshToken) => {
   if (!refreshToken) {
-    throw new AppError("Refresh token is required", 401);
+    throw new AppError("Refresh token is required", 400);
   }
 
   try {
