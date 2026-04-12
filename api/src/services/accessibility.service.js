@@ -47,7 +47,7 @@ const searchOSMLocations = async (query, country = 'Sri Lanka') => {
 
 /**
  * Create a new accessibility profile.
- * Awards the creator 100 points.
+ * Awards the creator 100 points and a badge.
  * @returns {AccessibilityProfile}
  */
 const createAccessibilityProfile = async (body, userId) => {

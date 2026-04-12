@@ -33,6 +33,25 @@ const upload = require('../config/multer');
  *         description: Internal Server Error
  */
 router.get('/', locationController.searchLocations);
+router.get('/search', locationController.searchLocations);
+
+/**
+ * @swagger
+ * /api/v1/locations/search/osm:
+ *   get:
+ *     summary: Search external OSM data
+ *     tags: [Locations]
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: OSM search results
+ */
+router.get('/search/osm', locationController.searchLocations);
 
 /**
  * @swagger
@@ -153,6 +172,8 @@ router.post(
     },
     locationController.uploadLocationPhoto
 );
+
+router.post('/:id/photos/:fileId/analyze', protect, locationController.analyzeLocationPhoto);
 
 /**
  * @swagger

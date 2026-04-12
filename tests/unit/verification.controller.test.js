@@ -123,9 +123,11 @@ describe('Verification Service Unit Tests', () => {
             });
             AccessibilityProfile.findById = jest.fn().mockResolvedValue(profile);
 
-            // Stub updateMany to avoid real DB call
-            const originalUpdateMany = User.updateMany;
-            User.updateMany = jest.fn().mockResolvedValue({ nModified: 5 });
+            // Mock gamification
+            const gamification = require('../../api/src/utils/gamification.js');
+            jest.spyOn(gamification, 'awardPoints').mockResolvedValue(true);
+            jest.spyOn(gamification, 'awardBadge').mockResolvedValue(true);
+            jest.spyOn(gamification, 'awardMilestoneBadges').mockResolvedValue(true);
 
             const result = await accessibilityService.verifyProfile('prof_abc', 'fifth_verifier');
 
@@ -137,8 +139,6 @@ describe('Verification Service Unit Tests', () => {
             expect(result.verificationLevel).toBe('community_verified');
             expect(result.communityVerificationCount).toBe(5);
             expect(result.message).toContain('20 points');
-
-            User.updateMany = originalUpdateMany;
         });
 
         it('propagates unexpected errors', async () => {
