@@ -52,3 +52,12 @@ jobs:
 
       - name: Run tests with coverage
         run: npm test
+
+      - name: Start Background Server for Load Test
+        run: npm start &
+
+      - name: Wait for Server Readiness
+        run: npx wait-on http://127.0.0.1:10000/api/v1/health --timeout 30000
+
+      - name: Run Artillery Load Test
+        run: npm run test:perf

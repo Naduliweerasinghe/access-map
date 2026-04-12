@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const { uploadFile } = require('../config/gridfs');
 const AppError = require('../utils/AppError');
 const gamification = require('../utils/gamification');
+const notificationService = require('./notification.service');
 
 /**
  * Recalculates the average stars across the LocationReview model based on embedded userReviews
@@ -144,6 +145,32 @@ const addReview = async (userId, data) => {
         await User.findByIdAndUpdate(userId, { $inc: { 'stats.diverseNeedsReviewed': 1 } });
     }
 
+    // Notify business owner if the location is claimed
+    try {
+        const AccessibilityProfile = require('../models/AccessibilityProfile');
+        const profile = location.detailedProfileId
+            ? await AccessibilityProfile.findById(location.detailedProfileId)
+            : null;
+        if (profile && profile.claimedBy) {
+            const reviewer = await User.findById(userId).select('firstName lastName').lean();
+            const actorName = reviewer ? `${reviewer.firstName} ${reviewer.lastName}`.trim() : 'Someone';
+            await notificationService.createNotification(
+                profile.claimedBy,
+                'review_received',
+                'New Review',
+                `${actorName} left a ${overallRating}★ review on ${location.locationName}`,
+                {
+                    userId,
+                    actorName,
+                    locationId: profile._id,
+                    locationName: location.locationName
+                }
+            );
+        }
+    } catch (err) {
+        console.error('Failed to send review notification:', err.message);
+    }
+
     return location;
 };
 
@@ -231,6 +258,20 @@ const toggleHelpful = async (reviewId, userId) => {
 
     await location.save();
     await gamification.awardPoints(review.userId, 'helpful_vote');
+
+    // Notify the review author about the helpful vote
+    try {
+        await notificationService.createNotification(
+            review.userId,
+            'review_helpful',
+            'Helpful Vote',
+            `Your review on ${location.locationName} received a helpful vote!`,
+            { userId, locationName: location.locationName }
+        );
+    } catch (err) {
+        console.error('Failed to send helpful vote notification:', err.message);
+    }
+
     return { helpfulVotes: review.helpfulVotes };
 };
 

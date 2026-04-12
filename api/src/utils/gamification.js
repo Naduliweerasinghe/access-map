@@ -189,6 +189,20 @@ const awardBadge = async (userId, badgeId) => {
     await User.findByIdAndUpdate(userId, {
       $inc: { 'stats.points': BADGES[badgeId].points || 0 },
     });
+
+    // Send badge earned notification
+    try {
+      const notificationService = require('../services/notification.service');
+      await notificationService.createNotification(
+        userId,
+        'badge_earned',
+        'Badge Earned!',
+        `You earned the "${BADGES[badgeId].label}" badge! 🏆`,
+        { userId }
+      );
+    } catch (err) {
+      console.error('Failed to send badge notification:', err.message);
+    }
   }
 };
 
@@ -227,6 +241,24 @@ const awardMilestoneBadges = async (userId) => {
     $addToSet: { 'stats.badges': { $each: toAdd } },
     $inc:      { 'stats.points': bonusPoints },
   });
+
+  // Send badge earned notifications for each newly earned milestone badge
+  try {
+    const notificationService = require('../services/notification.service');
+    await Promise.all(
+      toAdd.map((badgeId) =>
+        notificationService.createNotification(
+          userId,
+          'badge_earned',
+          'Badge Earned!',
+          `You earned the "${BADGES[badgeId].label}" badge! 🏆`,
+          { userId }
+        )
+      )
+    );
+  } catch (err) {
+    console.error('Failed to send milestone badge notifications:', err.message);
+  }
 };
 
 const updateLeaderboardBadges = async () => {
