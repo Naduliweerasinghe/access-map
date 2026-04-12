@@ -38,9 +38,7 @@ const createDescription = ({ activeTab, bodyText, linkUrl, pollQuestion, pollOpt
     case "Text":
       return bodyText.trim() || "";
     case "Images & Videos":
-      return mediaFiles.length > 0
-        ? `Uploaded ${mediaFiles.length} file${mediaFiles.length > 1 ? "s" : ""}.`
-        : "";
+      return bodyText.trim() || "";
     case "Link": {
       const link = linkUrl.trim() ? `Link: ${linkUrl.trim()}` : "";
       return bodyText.trim() ? `${link}\n${bodyText.trim()}` : link;
@@ -392,6 +390,16 @@ export default function CreatePost({ open, onClose, onPostCreated }) {
                   ) : (
                     <p className="text-sm text-muted-foreground">Select one or more image/video files to include with this post.</p>
                   )}
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-foreground">Description</label>
+                    <textarea
+                      rows={4}
+                      value={bodyText}
+                      onChange={(event) => setBodyText(event.target.value)}
+                      placeholder="Describe the images or videos you're sharing..."
+                      className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
                 </div>
               )}
 

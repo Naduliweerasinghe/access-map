@@ -17,7 +17,7 @@ const parseLinkPost = (description = "") => {
     return { url: "", bodyText: "" };
   }
 
-  const linkHeader = description.match(/^Link:\s*(\S+)(?:\r?\n+([\s\S]*))?/i);
+  const linkHeader = description.match(/^Link:\s*(\S+)(?:[\s\r\n]+([\s\S]*))?/i);
   if (linkHeader) {
     return { url: linkHeader[1].trim(), bodyText: (linkHeader[2] || "").trim() };
   }
@@ -118,7 +118,13 @@ export default function CommunityProfile() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingPostId, setEditingPostId] = useState(null);
-  const [editForm, setEditForm] = useState({ title: "", description: "" });
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    postType: "Text",
+    linkUrl: "",
+    bodyText: "",
+  });
   const [savingPostId, setSavingPostId] = useState(null);
   const [deletingPostId, setDeletingPostId] = useState(null);
 
@@ -140,13 +146,20 @@ export default function CommunityProfile() {
   }, []);
 
   const startEdit = (post) => {
+    const parsedLink = post.postType === "Link" ? parseLinkPost(post.description) : { url: "", bodyText: "" };
     setEditingPostId(post._id);
-    setEditForm({ title: post.title || "", description: post.description || "" });
+    setEditForm({
+      title: post.title || "",
+      description: post.description || "",
+      postType: post.postType || "Text",
+      linkUrl: parsedLink.url,
+      bodyText: parsedLink.bodyText,
+    });
   };
 
   const cancelEdit = () => {
     setEditingPostId(null);
-    setEditForm({ title: "", description: "" });
+    setEditForm({ title: "", description: "", postType: "Text", linkUrl: "", bodyText: "" });
   };
 
   const handleEditChange = (field, value) => {
@@ -154,16 +167,32 @@ export default function CommunityProfile() {
   };
 
   const savePost = async (postId) => {
-    if (!editForm.title.trim() || !editForm.description.trim()) {
-      toast.error("Title and description cannot be empty.");
+    const trimmedTitle = editForm.title.trim();
+    if (!trimmedTitle) {
+      toast.error("Title cannot be empty.");
+      return;
+    }
+
+    let description = editForm.description.trim();
+    if (editForm.postType === "Link") {
+      if (!editForm.linkUrl.trim()) {
+        toast.error("Link URL cannot be empty.");
+        return;
+      }
+      description = `Link: ${editForm.linkUrl.trim()}`;
+      if (editForm.bodyText.trim()) {
+        description += `\n${editForm.bodyText.trim()}`;
+      }
+    } else if (!description) {
+      toast.error("Description cannot be empty.");
       return;
     }
 
     setSavingPostId(postId);
     try {
       await updateCommunityPost(postId, {
-        title: editForm.title.trim(),
-        description: editForm.description.trim(),
+        title: trimmedTitle,
+        description,
       });
       toast.success("Post updated successfully.");
       await fetchPosts();
@@ -281,15 +310,38 @@ export default function CommunityProfile() {
                             className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                           />
                         </div>
-                        <div>
-                          <label className="mb-2 block text-sm font-medium text-foreground">Description</label>
-                          <textarea
-                            rows={6}
-                            value={editForm.description}
-                            onChange={(event) => handleEditChange("description", event.target.value)}
-                            className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                          />
-                        </div>
+                        {editForm.postType === "Link" ? (
+                          <>
+                            <div>
+                              <label className="mb-2 block text-sm font-medium text-foreground">Link URL</label>
+                              <input
+                                type="url"
+                                value={editForm.linkUrl}
+                                onChange={(event) => handleEditChange("linkUrl", event.target.value)}
+                                className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                              />
+                            </div>
+                            <div>
+                              <label className="mb-2 block text-sm font-medium text-foreground">Optional body text</label>
+                              <textarea
+                                rows={4}
+                                value={editForm.bodyText}
+                                onChange={(event) => handleEditChange("bodyText", event.target.value)}
+                                className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                              />
+                            </div>
+                          </>
+                        ) : (
+                          <div>
+                            <label className="mb-2 block text-sm font-medium text-foreground">Description</label>
+                            <textarea
+                              rows={6}
+                              value={editForm.description}
+                              onChange={(event) => handleEditChange("description", event.target.value)}
+                              className="w-full rounded-3xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            />
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <>
