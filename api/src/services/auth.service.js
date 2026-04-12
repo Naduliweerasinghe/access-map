@@ -134,10 +134,12 @@ const register = async (userData) => {
     console.error("failed to send verification email", err.message);
   }
 
+  // Award welcome badges
+  await awardBadge(user._id, "welcome_badge");
+  await awardBadge(user._id, 'Welcome Explorer');
+
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
-
-  await awardBadge(user._id, 'Welcome Explorer');
 
   console.log(`New user registered: ${user.email} (ID: ${user._id})`);
 
@@ -317,6 +319,7 @@ const googleLogin = async (idToken) => {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      isVerified: user.isVerified,
       profile: {
         avatar: user.profile?.avatar || null,
       },
@@ -447,7 +450,7 @@ const githubLogin = async (code, redirectUri) => {
   const refreshToken = generateRefreshToken(user);
 
   return {
-    user: {
+    user: withGamification({
       id: user._id,
       email: user.email,
       firstName: user.firstName,
@@ -456,7 +459,8 @@ const githubLogin = async (code, redirectUri) => {
       profile: {
         avatar: user.profile?.avatar || null,
       },
-    },
+      stats: user.stats || {},
+    }),
     accessToken,
     refreshToken,
   };

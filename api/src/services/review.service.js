@@ -3,9 +3,18 @@
 const LocationReview = require('../models/LocationReview');
 const User = require('../models/User');
 const mongoose = require('mongoose');
-const { uploadFile } = require('../config/gridfs');
+const { uploadFile, downloadFile } = require('../config/gridfs');
 const AppError = require('../utils/AppError');
 const gamification = require('../utils/gamification');
+const { analyzePhotoBuffer } = require('./photoAnalysis.service');
+
+const streamToBuffer = (stream) =>
+    new Promise((resolve, reject) => {
+        const chunks = [];
+        stream.on('data', (chunk) => chunks.push(chunk));
+        stream.on('error', reject);
+        stream.on('end', () => resolve(Buffer.concat(chunks)));
+    });
 
 /**
  * Recalculates the average stars across the LocationReview model based on embedded userReviews
@@ -227,11 +236,55 @@ const toggleHelpful = async (reviewId, userId) => {
     if (!location) throw new AppError('Review not found', 404);
 
     const review = location.userReviews.id(reviewId);
-    review.helpfulVotes = (review.helpfulVotes || 0) + 1;
+    
+    if (!review.votedBy) review.votedBy = [];
+    
+    const votedIndex = review.votedBy.findIndex(id => id.toString() === userId.toString());
+    
+    if (votedIndex > -1) {
+        // Unvote
+        review.votedBy.splice(votedIndex, 1);
+        review.helpfulVotes = Math.max(0, (review.helpfulVotes || 1) - 1);
+    } else {
+        // Vote
+        review.votedBy.push(userId);
+        review.helpfulVotes = (review.helpfulVotes || 0) + 1;
+        
+        // Award points to the reviewer if receiving a vote
+        await gamification.awardPoints(review.userId, 'helpful_vote');
+    }
 
     await location.save();
-    await gamification.awardPoints(review.userId, 'helpful_vote');
-    return { helpfulVotes: review.helpfulVotes };
+    return { helpfulVotes: review.helpfulVotes, isVoted: votedIndex === -1 };
+};
+
+/**
+ * Report a review for inaccurate or inappropriate content
+ * @param {string} reviewId 
+ * @param {string} userId 
+ * @param {string} reason 
+ */
+const reportReview = async (reviewId, userId, reason) => {
+    const location = await LocationReview.findOne({ 'userReviews._id': reviewId });
+    if (!location) throw new AppError('Review not found', 404);
+
+    const review = location.userReviews.id(reviewId);
+    
+    if (!review.reports) review.reports = [];
+    
+    // Check if already reported by this user
+    const alreadyReported = review.reports.some(r => r.userId.toString() === userId.toString());
+    if (alreadyReported) throw new AppError('You have already reported this review', 400);
+
+    review.reports.push({ userId, reason });
+    
+    // If it reaches a threshold (e.g. 3 reports), flag it automatically
+    if (review.reports.length >= 3) {
+        review.isFlagged = true;
+    }
+
+    await location.save();
+    return { success: true, reportsCount: review.reports.length };
 };
 
 /**
@@ -258,15 +311,122 @@ const uploadReviewPhoto = async (reviewId, userId, file) => {
     });
 
     const photoUrl = `/api/v1/locations/photos/${result.fileId}`;
+    const analysis = await analyzePhotoBuffer(file.buffer, {
+        filename,
+        mimeType: file.mimetype
+    });
 
     if (!review.review) review.review = {};
     if (!review.review.photos) review.review.photos = [];
+    if (!review.photoAnalyses) review.photoAnalyses = [];
 
     review.review.photos.push(photoUrl);
+    review.photoAnalyses.push({
+        url: photoUrl,
+        aiTags: analysis.tags,
+        summary: analysis.summary,
+        confidence: analysis.confidence,
+        analyzedAt: analysis.analyzedAt
+    });
 
     await location.save();
     await gamification.awardPoints(userId, 'photo');
     return review;
+};
+
+/**
+ * Re-run AI photo analysis for an existing review photo.
+ * @param {string} reviewId
+ * @param {string} userId
+ * @param {string} fileId
+ */
+const analyzeReviewPhoto = async (reviewId, userId, fileId) => {
+    const location = await LocationReview.findOne({ 'userReviews._id': reviewId });
+    if (!location) throw new AppError('Review not found', 404);
+
+    const review = location.userReviews.id(reviewId);
+    if (review.userId.toString() !== userId.toString()) {
+        throw new AppError('You are not authorized to analyze this review photo', 403);
+    }
+
+    const fileObj = await downloadFile(fileId);
+    if (!fileObj) throw new AppError('Photo not found', 404);
+
+    const buffer = await streamToBuffer(fileObj.stream);
+    const analysis = await analyzePhotoBuffer(buffer, {
+        filename: fileObj.filename,
+        mimeType: fileObj.mimeType
+    });
+
+    const targetUrl = `/api/v1/locations/photos/${fileId}`;
+    if (!review.review?.photos?.includes(targetUrl)) {
+        throw new AppError('Photo is not linked to this review', 404);
+    }
+
+    if (!review.photoAnalyses) review.photoAnalyses = [];
+    const existing = review.photoAnalyses.find((item) => item.url === targetUrl);
+    if (existing) {
+        existing.aiTags = analysis.tags;
+        existing.summary = analysis.summary;
+        existing.confidence = analysis.confidence;
+        existing.analyzedAt = analysis.analyzedAt;
+    } else {
+        review.photoAnalyses.push({
+            url: targetUrl,
+            aiTags: analysis.tags,
+            summary: analysis.summary,
+            confidence: analysis.confidence,
+            analyzedAt: analysis.analyzedAt
+        });
+    }
+
+    await location.save();
+    return {
+        review,
+        analysis
+    };
+};
+
+/**
+ * Get all recent reviews across all locations
+ */
+const getAllReviews = async () => {
+    return await LocationReview.aggregate([
+        { $unwind: '$userReviews' },
+        { $sort: { 'userReviews.createdAt': -1 } },
+        { $limit: 20 },
+        {
+            $lookup: {
+                from: 'users',
+                localField: 'userReviews.userId',
+                foreignField: '_id',
+                as: 'user'
+            }
+        },
+        { $unwind: '$user' },
+        {
+            $project: {
+                _id: '$userReviews._id',
+                locationId: '$_id',
+                locationName: 1,
+                address: 1,
+                overallRating: '$userReviews.overallRating',
+                categoryRatings: '$userReviews.categoryRatings',
+                review: '$userReviews.review',
+                photoAnalyses: '$userReviews.photoAnalyses',
+                helpfulVotes: '$userReviews.helpfulVotes',
+                createdAt: '$userReviews.createdAt',
+                user: {
+                    _id: '$user._id',
+                    firstName: '$user.firstName',
+                    lastName: '$user.lastName',
+                    name: '$user.name',
+                    avatar: '$user.avatar',
+                    isExpert: '$user.isExpert'
+                }
+            }
+        }
+    ]);
 };
 
 module.exports = {
@@ -274,6 +434,9 @@ module.exports = {
     updateReview,
     deleteReview,
     getLocationReviews,
+    getAllReviews,
     toggleHelpful,
-    uploadReviewPhoto
+    reportReview,
+    uploadReviewPhoto,
+    analyzeReviewPhoto
 };

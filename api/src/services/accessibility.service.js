@@ -6,7 +6,7 @@ const BusinessClaim = require('../models/BusinessClaim');
 const User = require('../models/User');
 const openStreetMapService = require('./openStreetMap.service');
 const AppError = require('../utils/AppError');
-const { awardBadge, awardMilestoneBadges, updateLeaderboardBadges } = require('../utils/gamification');
+const { awardBadge, awardMilestoneBadges } = require('../utils/gamification');
 
 // ─────────────────────────────────────────────
 // OSM SEARCH
@@ -46,7 +46,7 @@ const searchOSMLocations = async (query, country = 'Sri Lanka') => {
 
 /**
  * Create a new accessibility profile.
- * Awards the creator 100 points.
+ * Awards the creator 100 points and a badge.
  * @returns {AccessibilityProfile}
  */
 const createAccessibilityProfile = async (body, userId) => {
@@ -112,10 +112,9 @@ const createAccessibilityProfile = async (body, userId) => {
     profile.calculateAccessibilityScore();
     await profile.save();
 
-    await User.findByIdAndUpdate(userId, { $inc: { 'stats.points': 50 } });
+    await User.findByIdAndUpdate(userId, { $inc: { 'stats.points': 100 } });
     await awardBadge(userId, 'Profile Creator');
     await awardMilestoneBadges(userId);
-    await updateLeaderboardBadges();
 
     return profile;
 };
@@ -212,10 +211,9 @@ const updateAccessibilityInfo = async (id, body, user) => {
     profile.calculateAccessibilityScore();
     await profile.save();
 
-    await User.findByIdAndUpdate(user._id, { $inc: { 'stats.points': 20 } });
+    await User.findByIdAndUpdate(user._id, { $inc: { 'stats.points': 50 } });
     await awardBadge(user._id, 'Verified Editor');
     await awardMilestoneBadges(user._id);
-    await updateLeaderboardBadges();
 
     return profile;
 };
@@ -252,14 +250,13 @@ const verifyProfile = async (profileId, userId) => {
 
     if (justReachedThreshold) {
         const verifierIds = profile.verification.verifiedBy.map((v) => v.userId);
-        await User.updateMany({ _id: { $in: verifierIds } }, { $inc: { 'stats.points': 10 } });
+        await User.updateMany({ _id: { $in: verifierIds } }, { $inc: { 'stats.points': 20 } });
         await Promise.all(
           verifierIds.map(async (verifierId) => {
             await awardBadge(verifierId, 'Community Verifier');
             await awardMilestoneBadges(verifierId);
           })
         );
-        await updateLeaderboardBadges();
     }
 
     const message = justReachedThreshold

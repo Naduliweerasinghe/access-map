@@ -1,10 +1,12 @@
 'use strict';
 
-/**
- * Improved gamification utility for Access Map
- */
-
+const mongoose = require('mongoose');
 const User = require('../models/User');
+
+/**
+ * Gamification Utility for Access Map
+ * Handles points, levels, and badges with built-in ObjectId validation
+ */
 
 const LEVELS = [
   { points: 0,    name: 'Newcomer',             icon: 'MapPin'   },
@@ -38,15 +40,6 @@ const POINT_ACTIONS = {
   first_review_place:   20,
 };
 
-const getLevelFromPoints = (points = 0) => {
-  let current = LEVELS[0];
-  for (const level of LEVELS) {
-    if (points >= level.points) current = level;
-    else break;
-  }
-  return current.name;
-};
-
 const getLevelProgress = (points = 0) => {
   const idx = LEVELS.reduce((best, lvl, i) => (points >= lvl.points ? i : best), 0);
   const current  = LEVELS[idx];
@@ -71,9 +64,12 @@ const getLevelProgress = (points = 0) => {
   };
 };
 
+/**
+ * Higher-order helper for enriching user objects with gamification stats.
+ */
 const withGamification = (user) => {
-  const points = user?.stats?.points || 0;
-  const badges = Array.isArray(user?.stats?.badges) ? user.stats.badges : [];
+  if (!user) return null;
+  const points = user.stats?.points || 0;
   const levelData = getLevelProgress(points);
 
   return {
@@ -81,7 +77,7 @@ const withGamification = (user) => {
     stats: {
       ...user.stats,
       points,
-      badges,
+      badges: Array.isArray(user.stats?.badges) ? user.stats.badges : [],
       streak:           user.stats?.streak ?? 0,
       level:            levelData.currentLevel,
       nextLevel:        levelData.nextLevel,
@@ -94,7 +90,7 @@ const withGamification = (user) => {
 };
 
 const updateStreak = async (userId) => {
-  if (!userId) return 0;
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return 0;
   const user = await User.findById(userId).select('stats');
   if (!user) return 0;
 
@@ -103,7 +99,7 @@ const updateStreak = async (userId) => {
   let streak     = user.stats?.streak ?? 0;
 
   if (lastDate) {
-    const diffDays = Math.floor((now - lastDate) / 86_400_000);
+    const diffDays = Math.floor((now - lastDate) / 86400000);
     if (diffDays === 1)    streak += 1;
     else if (diffDays > 1) streak  = 1;
   } else {
@@ -135,7 +131,7 @@ const isSameUTCDate = (a, b) => {
 };
 
 const awardDailyLogin = async (userId) => {
-  if (!userId) return null;
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return null;
   const user = await User.findById(userId).select('stats.lastActivityDate');
   if (!user) return null;
 
@@ -153,8 +149,18 @@ const awardDailyLogin = async (userId) => {
 
 const STREAK_ACTIONS = new Set(['review', 'photo', 'community_post', 'first_review_place', 'daily_login']);
 
-const awardPoints = async (userId, action) => {
-  if (!userId || !POINT_ACTIONS[action]) return null;
+const awardPoints = async (userId, actionOrAmount) => {
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return null;
+
+  // Handle both numeric amount (compatibility) and named action
+  if (typeof actionOrAmount === 'number') {
+    return await User.findByIdAndUpdate(userId, {
+      $inc: { 'stats.points': actionOrAmount }
+    }, { new: true });
+  }
+
+  const action = actionOrAmount;
+  if (!POINT_ACTIONS[action]) return null;
   if (action === 'daily_login') return awardDailyLogin(userId);
 
   const pts = POINT_ACTIONS[action];
@@ -176,26 +182,31 @@ const awardPoints = async (userId, action) => {
 };
 
 const awardBadge = async (userId, badgeId) => {
-  if (!userId || !badgeId || !BADGES[badgeId]) return null;
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId) || !badgeId) return null;
 
   const user = await User.findById(userId).select('stats.badges');
-  const alreadyHad = (user?.stats?.badges || []).includes(badgeId);
+  if (!user) return null;
+  
+  const alreadyHad = (user.stats?.badges || []).includes(badgeId);
 
   await User.findByIdAndUpdate(userId, {
     $addToSet: { 'stats.badges': badgeId },
   });
 
-  if (!alreadyHad) {
+  // If it's a badge defined in our BADGES object, award its points
+  if (!alreadyHad && BADGES[badgeId]) {
     await User.findByIdAndUpdate(userId, {
       $inc: { 'stats.points': BADGES[badgeId].points || 0 },
     });
   }
+
+  return true;
 };
 
 const awardMilestoneBadges = async (userId) => {
-  if (!userId) return;
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return null;
   const user = await User.findById(userId).select('stats');
-  if (!user) return;
+  if (!user) return null;
 
   const {
     badges = [],
@@ -219,14 +230,14 @@ const awardMilestoneBadges = async (userId) => {
   if (streak >= 30 && !badges.includes('streak_30'))           toAdd.push('streak_30');
   if (diverseNeedsReviewed >= 4 && !badges.includes('diverse_needs')) toAdd.push('diverse_needs');
 
-  if (toAdd.length === 0) return;
+  if (toAdd.length === 0) return null;
 
   const bonusPoints = toAdd.reduce((sum, b) => sum + (BADGES[b]?.points || 0), 0);
 
-  await User.findByIdAndUpdate(userId, {
+  return await User.findByIdAndUpdate(userId, {
     $addToSet: { 'stats.badges': { $each: toAdd } },
     $inc:      { 'stats.points': bonusPoints },
-  });
+  }, { new: true });
 };
 
 const updateLeaderboardBadges = async () => {
@@ -236,8 +247,8 @@ const updateLeaderboardBadges = async () => {
     .select('_id stats.badges');
 
   const newTop10 = top10
-    .filter((user) => !(user.stats?.badges || []).includes('top_10'))
-    .map((user) => user._id);
+    .filter((u) => !(u.stats?.badges || []).includes('top_10'))
+    .map((u) => u._id);
 
   if (newTop10.length === 0) return;
 
@@ -254,12 +265,12 @@ module.exports = {
   LEVELS,
   BADGES,
   POINT_ACTIONS,
-  getLevelFromPoints,
   getLevelProgress,
   withGamification,
-  awardBadge,
-  awardPoints,
-  awardMilestoneBadges,
   updateStreak,
+  awardDailyLogin,
+  awardPoints,
+  awardBadge,
+  awardMilestoneBadges,
   updateLeaderboardBadges,
 };
