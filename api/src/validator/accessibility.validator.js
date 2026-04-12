@@ -214,7 +214,7 @@ const createAccessibilityProfileSchema = Joi.object({
     osmId: Joi.string().trim().optional(),
     osmType: Joi.string().valid('node', 'way', 'relation').optional(),
 
-    contact: contactSchema,
+    contact: contactSchema.optional(),
     entrances: entrancesSchema,
     parking: parkingSchema,
     elevators: elevatorsSchema,

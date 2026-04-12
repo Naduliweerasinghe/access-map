@@ -198,7 +198,7 @@ const awardBadge = async (userId, badgeId) => {
         'badge_earned',
         'Badge Earned!',
         `You earned the "${BADGES[badgeId].label}" badge! 🏆`,
-        { userId }
+        { badgeId }
       );
     } catch (err) {
       console.error('Failed to send badge notification:', err.message);
