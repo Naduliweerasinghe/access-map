@@ -290,6 +290,44 @@ async function updatePost(user, id, updates) {
     if (updates[field] !== undefined) post[field] = updates[field];
   });
 
+  if (post.postType === 'Poll') {
+    if (updates.pollQuestion !== undefined) {
+      post.poll = post.poll || {};
+      post.poll.question = updates.pollQuestion.trim();
+    }
+
+    if (updates.pollOptions !== undefined) {
+      let options = updates.pollOptions;
+      if (typeof options === 'string') {
+        try {
+          options = JSON.parse(options);
+        } catch {
+          options = [];
+        }
+      }
+
+      const validOptions = Array.isArray(options)
+        ? options.map((option) => (typeof option === 'string' ? option.trim() : '')).filter(Boolean)
+        : [];
+
+      const previousVotes = (post.poll?.options || []).reduce((acc, option) => {
+        acc[option.label] = option.votes || 0;
+        return acc;
+      }, {});
+
+      if (validOptions.length >= 2) {
+        post.poll = {
+          question: post.poll?.question || '',
+          options: validOptions.map((label) => ({
+            label,
+            votes: previousVotes[label] || 0,
+            voters: [],
+          })),
+        };
+      }
+    }
+  }
+
   await post.save();
   return post;
 }
